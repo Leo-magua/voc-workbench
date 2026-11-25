@@ -1,0 +1,13 @@
+.demo/
+node_modules/
+.DS_Store
+__pycache__/
+.env*
+*.pem
+*.key
+credentials.json
+pc_voc/definition_docs.json
+pc_voc/def_clues.json
+pc_voc/definitions_live.json
+*.sqlite3*
+*.db
