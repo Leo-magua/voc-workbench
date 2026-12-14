@@ -9,7 +9,11 @@ from .service import (case_detail, collect_available, collect_window, end_time, 
                       overview, page_detail, process, register, window_detail)
 from .source import SLOT, json_text, parse_time
 from .store import connect, get_meta, put_page
-from .workbench import capture_batch, capture_day, push_log, question_definitions, queue_request
+from .workbench import (
+    capture_batch, capture_day, denoise_overview, denoise_run_cases,
+    get_settings, heatmap, mutate_denoise, push_log, question_definitions,
+    queue_request, update_settings,
+)
 
 
 def arguments():
@@ -40,13 +44,30 @@ def arguments():
     page = commands.add_parser('page')
     page.add_argument('id', type=int)
     workbench = commands.add_parser('workbench').add_subparsers(dest='view', required=True)
+    hm = workbench.add_parser('heatmap')
+    hm.add_argument('--date', default='')
+    hm.add_argument('--days', type=int, default=7)
     workbench.add_parser('day').add_argument('date')
     batch = workbench.add_parser('batch')
     batch.add_argument('start', type=int)
     batch.add_argument('--page', type=int, default=0)
     batch.add_argument('--tag', default='')
-    workbench.add_parser('pushes').add_argument('--page', type=int, default=0)
+    batch.add_argument('--query', default='')
+    batch.add_argument('--status', default='')
+    pushes = workbench.add_parser('pushes')
+    pushes.add_argument('--page', type=int, default=0)
+    pushes.add_argument('--kind', default='')
+    pushes.add_argument('--status', default='')
     workbench.add_parser('definitions')
+    workbench.add_parser('denoise')
+    dc = workbench.add_parser('denoise-cases')
+    dc.add_argument('run_id', type=int)
+    dc.add_argument('--page', type=int, default=0)
+    dc.add_argument('--page-size', type=int, default=20)
+    dc.add_argument('--query', default='')
+    workbench.add_parser('denoise-mutate')
+    workbench.add_parser('settings')
+    workbench.add_parser('settings-mutate')
     workbench.add_parser('request')
     return parser.parse_args()
 
@@ -65,13 +86,25 @@ def check_start(db, start, demo):
 def workbench_query(db, args):
     if args.view == 'request':
         return queue_request(db, json.load(sys.stdin.buffer))
+    if args.view == 'denoise-mutate':
+        return mutate_denoise(db, json.load(sys.stdin.buffer))
+    if args.view == 'settings-mutate':
+        return update_settings(db, json.load(sys.stdin.buffer))
     db.execute('BEGIN')
+    if args.view == 'heatmap':
+        return heatmap(db, args.date or None, args.days)
     if args.view == 'day':
         return capture_day(db, args.date)
     if args.view == 'batch':
-        return capture_batch(db, args.start, args.tag, max(0, args.page))
+        return capture_batch(db, args.start, args.tag, max(0, args.page), args.query, args.status)
     if args.view == 'pushes':
-        return push_log(db, max(0, args.page))
+        return push_log(db, max(0, args.page), args.kind, args.status)
+    if args.view == 'denoise':
+        return denoise_overview(db)
+    if args.view == 'denoise-cases':
+        return denoise_run_cases(db, args.run_id, max(0, args.page), args.page_size, args.query)
+    if args.view == 'settings':
+        return get_settings(db)
     return question_definitions()
 
 

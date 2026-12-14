@@ -120,6 +120,27 @@ def initialize(db, demo):
                 db.execute('UPDATE jobs SET leased_until=0 WHERE id=? AND owner=?',
                            (incomplete['job'], incomplete['owner']))
     with transaction(db):
+        if db.execute('SELECT count(*) FROM workbench_push_log').fetchone()[0] == 0:
+            db.executemany('INSERT OR IGNORE INTO workbench_push_log VALUES (?,?,?,?,?,?)', [
+                ('push-demo-01', 'quarter_hour', DEMO_START, DEMO_START + SLOT, DEMO_START + SLOT + 42, 'success'),
+                ('push-demo-02', 'quarter_hour', DEMO_START + SLOT, DEMO_START + 2 * SLOT, DEMO_START + 2 * SLOT + 55, 'failed'),
+                ('push-demo-03', 'quarter_hour', DEMO_START + 3 * SLOT, DEMO_START + 4 * SLOT, DEMO_START + 4 * SLOT + 31, 'success'),
+                ('push-demo-week-01', 'weekly', DEMO_START - 6 * 86400, DEMO_START + 86400, DEMO_START + 4 * SLOT + 120, 'success'),
+            ])
+        if db.execute('SELECT count(*) FROM workbench_denoise_rules').fetchone()[0] == 0:
+            from .workbench import execute_denoise_rule_in_tx
+            demo_rules = [
+                ('账号咨询', 'all', '过滤日常账号修改、登录用户名等非故障咨询噪声', DEMO_START + 2 * SLOT + 180),
+                ('帮助文档', 'all', '过滤常规个人资料说明、文档入口查询等非缺陷提问', DEMO_START + 3 * SLOT + 240),
+            ]
+            for q_text, m_field, note_text, ts in demo_rules:
+                rid = db.execute(
+                    'INSERT INTO workbench_denoise_rules(query,match_field,note,created_at) VALUES (?,?,?,?)',
+                    (q_text, m_field, note_text, ts),
+                ).lastrowid
+                execute_denoise_rule_in_tx(db, rid, ts)
+        if get_meta(db, 'home_denoise_mode') is None:
+            put_meta(db, 'home_denoise_mode', 'denoised')
         put_meta(db, 'seeded', '1')
 
 

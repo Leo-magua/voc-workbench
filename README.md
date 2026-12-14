@@ -4,10 +4,17 @@
 
 在本项目根目录运行 `npm start`，打开 <http://127.0.0.1:4173>。需要 Node.js 22+ 和 Python 3.9+。使用 `PC_VOC_DB` 指向已有的 PC VOC SQLite，使用 `PC_VOC_MODE=live` 启用实际采集和处理，或用 `PC_VOC_DEFINITIONS` 指定定义文件。
 
-- 数据获取队列读取 `windows` 和 `cases`，按 UTC+8 切换日期。`windows.start` 是 15 分钟窗口的起点，`coverage='covered'` 表示已经抓完，新增条数为 `pulled - duplicates`。`meta.origin` 记录采集起点，缺省时从库中第一条窗口开始显示缺口。
-- 抓取详情从 `cases.tags` 读取平台标签，从 `cases.labels` 读取识别结果。识别结果沿用 `[{"id":"目标标签 ID"}]`，标签名从问题定义解析。处理状态可以写入 `workbench_processing(case_id, engine, status)`，`engine` 支持 `python` 和 `hermes`，`status` 支持 `pending`、`running`、`done`、`failed` 和 `not_selected`。
-- 推送记录读取 `workbench_push_log(id, kind, period_start, period_end, written_at, status)`。执行端收到飞书回执后写入一行，`kind` 取 `quarter_hour` 或 `weekly`，`status` 取 `success` 或 `failed`。
-- 问题定义页读取当前配置的目标标签及定义。
+[轻量工作台](http://127.0.0.1:4173/lite) 提供热力图、时段明细和补拉入口。
+
+- **首页（`#overview`）**：上方展示多日 × 时段（15 分钟窗口 / 整点聚合）VOC 分布热力图，点击任意热力图时段块可在正下方联动查看该时段的 VOC 数据明细、平台标签、模型识别结果与双引擎处理状态。
+- **抓取日志（`#captures`）**：按日期展示一天 96 个 15 分钟窗口读取 `windows` 和 `cases` 的抓取覆盖状态（按 UTC+8 切换日期，`windows.start` 为窗口起点，`coverage='covered'` 表示已抓完，新增条数为 `pulled - duplicates`），支持一键提交缺口补拉任务。
+- **数据去噪（`#denoise`）**：管理去噪关键词或组合 Query 标准（写入 `workbench_denoise_rules`），对命中样本在数据库层标记 `cases.noise = 1` 并记录去噪操作时间（`workbench_denoise_runs`、`workbench_noise_marks`）。支持点击关键词展开历次去噪记录、点击记录分页（自定义每页 10/20/50/100 条）查看对应 VOC 原文验证，以及删除去噪关键词时自动级联恢复原数据库中的噪声标记。
+- **推送记录（`#pushes`）**：读取 `workbench_push_log(id, kind, period_start, period_end, written_at, status)`。执行端收到飞书回执后写入一行，`kind` 取 `quarter_hour` 或 `weekly`，`status` 取 `success` 或 `failed`。
+- **问题定义（`#definitions`）**：读取当前配置的目标标签及定义。
+- **系统设置（`#settings`）**：切换主页内容的「去噪后显示（`denoised`）」与「原始内容显示（`raw`）」，持久化于 `meta(key='home_denoise_mode')`，对首页热力图计数与下方联动 VOC 列表实时生效。
+
+> **端侧对接与架构文档索引**：
+> - [VOC 数据去噪与主页显示模式改造说明（端侧对接指南）](docs/denoise-architecture.md)：包含去噪表结构（`cases.noise`、`workbench_denoise_rules`、`workbench_denoise_runs`、`workbench_noise_marks`）、级联清除与状态同步机制、HTTP/CLI 接口契约及端侧 Agent 改造规范。
 
 补拉与重新处理的按钮把任务写到 `workbench_requests`。执行端读取 `status='queued'` 的行并认领，按 `kind` 处理。`backfill` 的范围是 `[start, start + 900)`，`reprocess` 的记录 ID 是 `case_ids` 中的 JSON 数组。执行端写回 `windows`、`cases` 或 `workbench_processing` 后，将任务标记为 `done` 或 `failed`。任务与回执中的时间均使用 Unix 秒。页面读库和提交任务，实际抓取、分类及发送由执行端接入。
 

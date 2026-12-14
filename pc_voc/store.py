@@ -31,9 +31,10 @@ CREATE TABLE IF NOT EXISTS cases (
   page_id INTEGER NOT NULL REFERENCES pages(id), title TEXT NOT NULL, text TEXT NOT NULL,
   channel TEXT NOT NULL, tags TEXT NOT NULL, raw TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'new', candidates TEXT NOT NULL DEFAULT '[]',
-  labels TEXT NOT NULL DEFAULT '[]'
+  labels TEXT NOT NULL DEFAULT '[]', noise INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS cases_window ON cases(start, status, id);
+CREATE INDEX IF NOT EXISTS cases_noise ON cases(noise, start);
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, start INTEGER NOT NULL REFERENCES windows(start),
   stage TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
@@ -69,6 +70,29 @@ CREATE TABLE IF NOT EXISTS workbench_push_log (
   written_at INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('success','failed'))
 );
 CREATE INDEX IF NOT EXISTS workbench_push_log_time ON workbench_push_log(written_at, id);
+CREATE TABLE IF NOT EXISTS workbench_denoise_rules (
+  id INTEGER PRIMARY KEY,
+  query TEXT NOT NULL UNIQUE,
+  match_field TEXT NOT NULL DEFAULT 'all' CHECK(match_field IN ('all','title','text','tags','channel')),
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workbench_denoise_runs (
+  id INTEGER PRIMARY KEY,
+  rule_id INTEGER NOT NULL REFERENCES workbench_denoise_rules(id) ON DELETE CASCADE,
+  executed_at INTEGER NOT NULL,
+  matched_count INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS workbench_denoise_runs_rule ON workbench_denoise_runs(rule_id, executed_at DESC, id DESC);
+CREATE TABLE IF NOT EXISTS workbench_noise_marks (
+  run_id INTEGER NOT NULL REFERENCES workbench_denoise_runs(id) ON DELETE CASCADE,
+  rule_id INTEGER NOT NULL REFERENCES workbench_denoise_rules(id) ON DELETE CASCADE,
+  case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  marked_at INTEGER NOT NULL,
+  PRIMARY KEY(run_id, case_id)
+);
+CREATE INDEX IF NOT EXISTS workbench_noise_marks_case ON workbench_noise_marks(case_id);
+CREATE INDEX IF NOT EXISTS workbench_noise_marks_rule ON workbench_noise_marks(rule_id, case_id);
 """
 
 
@@ -91,6 +115,9 @@ def connect():
     db.row_factory = sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')
     db.execute('PRAGMA journal_mode=WAL')
+    cols = {row['name'] for row in db.execute("PRAGMA table_info(cases)").fetchall()}
+    if cols and 'noise' not in cols:
+        db.execute('ALTER TABLE cases ADD COLUMN noise INTEGER NOT NULL DEFAULT 0')
     db.executescript(SCHEMA)
     return db
 

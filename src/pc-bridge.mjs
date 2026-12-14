@@ -65,31 +65,72 @@ export function createPcBridge({ root, send, readInput, InputError }) {
 
   async function workbench(request, response, url) {
     const name = url.pathname.slice('/api/workbench/'.length);
-    if (request.method === 'POST' && name === 'requests') {
-      const result = await command(['workbench', 'request'], await readInput(request));
-      send(response, 202, result);
-      return;
+    if (request.method === 'POST') {
+      if (name === 'requests') {
+        const result = await command(['workbench', 'request'], await readInput(request));
+        send(response, 202, result);
+        return;
+      }
+      if (name === 'denoise') {
+        const result = await command(['workbench', 'denoise-mutate'], await readInput(request));
+        send(response, 200, result);
+        return;
+      }
+      if (name === 'settings') {
+        const result = await command(['workbench', 'settings-mutate'], await readInput(request));
+        send(response, 200, result);
+        return;
+      }
+      throw new InputError('未知的工作台操作。', 404);
     }
     if (request.method !== 'GET') throw new InputError('未知的工作台操作。', 404);
     const get = (key) => url.searchParams.get(key);
-    const args = ['workbench', name];
-    if (name === 'day') {
+    const args = ['workbench'];
+    if (name === 'heatmap') {
+      args.push('heatmap');
+      const date = get('date') || '';
+      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new InputError('请选择有效日期。');
+      if (date) args.push('--date=' + date);
+      args.push('--days', integer(get('days'), '天数', 7));
+    } else if (name === 'day') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(get('date') || '')) throw new InputError('请选择日期。');
-      args.push(get('date'));
+      args.push('day', get('date'));
     } else if (name === 'batch') {
       const tag = get('tag') || '';
-      args.push(integer(get('start'), '窗口'), '--tag=' + tag);
-    } else if (!['pushes', 'definitions'].includes(name)) {
+      const query = get('query') || '';
+      const status = get('status') || '';
+      args.push('batch', integer(get('start'), '窗口'), '--tag=' + tag, '--query=' + query, '--status=' + status);
+      args.push('--page', integer(get('page'), '页码', 0));
+    } else if (name === 'pushes') {
+      const kind = get('kind') || '';
+      const status = get('status') || '';
+      args.push('pushes', '--kind=' + kind, '--status=' + status);
+      args.push('--page', integer(get('page'), '页码', 0));
+    } else if (name === 'denoise') {
+      args.push('denoise');
+    } else if (name === 'denoise/cases') {
+      const query = get('query') || '';
+      args.push(
+        'denoise-cases',
+        integer(get('runId'), '去噪记录'),
+        '--page', integer(get('page'), '页码', 0),
+        '--page-size', integer(get('pageSize'), '每页条数', 20),
+        '--query=' + query,
+      );
+    } else if (name === 'settings') {
+      args.push('settings');
+    } else if (name === 'definitions') {
+      args.push('definitions');
+    } else {
       throw new InputError('未知的工作台接口。', 404);
     }
-    if (name === 'batch' || name === 'pushes') args.push('--page', integer(get('page'), '页码', 0));
     send(response, 200, await command(args));
   }
 
   return async function route(request, response, url) {
-    if (url.pathname.startsWith('/api/workbench/')) return workbench(request, response, url);
     ready ??= command(['init']).catch((error) => { ready = null; throw error; });
     await ready;
+    if (url.pathname.startsWith('/api/workbench/')) return workbench(request, response, url);
     const name = url.pathname.slice('/api/pc/'.length);
     const get = (key) => url.searchParams.get(key);
     if (request.method === 'GET') {
