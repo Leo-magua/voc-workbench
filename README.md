@@ -6,14 +6,17 @@
 
 [轻量工作台](http://127.0.0.1:4173/lite) 提供热力图、时段明细和补拉入口。
 
-- **首页（`#overview`）**：上方展示多日 × 时段（15 分钟窗口 / 整点聚合）VOC 分布热力图，点击任意热力图时段块可在正下方联动查看该时段的 VOC 数据明细、平台标签、模型识别结果与双引擎处理状态。
-- **抓取日志（`#captures`）**：按日期展示一天 96 个 15 分钟窗口读取 `windows` 和 `cases` 的抓取覆盖状态（按 UTC+8 切换日期，`windows.start` 为窗口起点，`coverage='covered'` 表示已抓完，新增条数为 `pulled - duplicates`），支持一键提交缺口补拉任务。
-- **数据去噪（`#denoise`）**：管理去噪关键词或组合 Query 标准（写入 `workbench_denoise_rules`），对命中样本在数据库层标记 `cases.noise = 1` 并记录去噪操作时间（`workbench_denoise_runs`、`workbench_noise_marks`）。支持点击关键词展开历次去噪记录、点击记录分页（自定义每页 10/20/50/100 条）查看对应 VOC 原文验证，以及删除去噪关键词时自动级联恢复原数据库中的噪声标记。
-- **推送记录（`#pushes`）**：读取 `workbench_push_log(id, kind, period_start, period_end, written_at, status)`。执行端收到飞书回执后写入一行，`kind` 取 `quarter_hour` 或 `weekly`，`status` 取 `success` 或 `failed`。
-- **问题定义（`#definitions`）**：读取当前配置的目标标签及定义。
-- **系统设置（`#settings`）**：切换主页内容的「去噪后显示（`denoised`）」与「原始内容显示（`raw`）」，持久化于 `meta(key='home_denoise_mode')`，对首页热力图计数与下方联动 VOC 列表实时生效。
+- **账号登录与权限隔离**：进入工作台（`/`、`/lite`）需使用平台管理员录入的**工号 + 访问口令**登录（PBKDF2 加盐哈希 + HttpOnly Cookie 会话）。支持**平台管理员（`admin`）**与**普通成员（`user`）**两种角色：普通成员仅可访问数据总览、推送记录及自己可见的问题定义，管理员独享账号管理、问题定义分配、抓取补拉、全局去噪与系统设置。
+- **首页（`#overview`）**：上方展示多日 × 时段（15 分钟窗口 / 整点聚合）VOC 分布热力图，点击任意热力图时段块可在正下方联动查看该时段的 VOC 数据明细、平台标签、模型识别结果与双引擎处理状态。普通成员可查看原始 VOC，但 AI 识别结果与统计严格按人隔离（仅展示通用标签与分配给本人的专属标签）。
+- **抓取日志（`#captures`，管理员）**：按日期展示一天 96 个 15 分钟窗口读取 `windows` 和 `cases` 的抓取覆盖状态（按 UTC+8 切换日期，`windows.start` 为窗口起点，`coverage='covered'` 表示已抓完，新增条数为 `pulled - duplicates`），支持一键提交缺口补拉任务。
+- **数据去噪（`#denoise`，管理员）**：管理去噪关键词或组合 Query 标准（写入 `workbench_denoise_rules`），对命中样本在数据库层标记 `cases.noise = 1` 并记录去噪操作时间（`workbench_denoise_runs`、`workbench_noise_marks`）。支持点击关键词展开历次去噪记录、点击记录分页（自定义每页 10/20/50/100 条）查看对应 VOC 原文验证，以及删除去噪关键词时自动级联恢复原数据库中的噪声标记。
+- **推送记录（`#pushes`）**：读取 `workbench_push_log(id, kind, period_start, period_end, written_at, status)` 与定向接收映射表 `workbench_push_targets`。普通成员仅可见全员通用推送与发给本人的定向推送。
+- **问题定义（`#definitions`）**：统一维护平台通用问题定义与个人专属问题定义。管理员可将个人诉求翻译为统一标准规则纳入处理池并勾选分配可见工号，支持 JSON 批量导入；普通成员仅可见通用定义与分配给自己的专属定义。
+- **账号与权限（`#users`，管理员）**：维护收集好的工号、姓名、口令与角色，支持单个录入/编辑/改口令/启停以及 CSV/JSON 批量导入。
+- **系统设置（`#settings`，管理员）**：切换主页内容的「去噪后显示（`denoised`）」与「原始内容显示（`raw`）」，持久化于 `meta(key='home_denoise_mode')`，对首页热力图计数与下方联动 VOC 列表实时生效。
 
 > **端侧对接与架构文档索引**：
+> - [VOC 账号登录（工号+口令）与问题定义隔离分发指南](docs/auth-and-isolation.md)：包含账号会话表结构、统一处理 + 按人隔离分发机制、环境变量、CLI 批量导入及定向推送对接规范。
 > - [VOC 数据去噪与主页显示模式改造说明（端侧对接指南）](docs/denoise-architecture.md)：包含去噪表结构（`cases.noise`、`workbench_denoise_rules`、`workbench_denoise_runs`、`workbench_noise_marks`）、级联清除与状态同步机制、HTTP/CLI 接口契约及端侧 Agent 改造规范。
 
 补拉与重新处理的按钮把任务写到 `workbench_requests`。执行端读取 `status='queued'` 的行并认领，按 `kind` 处理。`backfill` 的范围是 `[start, start + 900)`，`reprocess` 的记录 ID 是 `case_ids` 中的 JSON 数组。执行端写回 `windows`、`cases` 或 `workbench_processing` 后，将任务标记为 `done` 或 `failed`。任务与回执中的时间均使用 Unix 秒。页面读库和提交任务，实际抓取、分类及发送由执行端接入。

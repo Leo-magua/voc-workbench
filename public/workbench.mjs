@@ -1,10 +1,11 @@
 const pages = {
   overview: { label: '数据总览', icon: 'heatmap', subtitle: '多日时段热力分布与 VOC 明细联动' },
-  captures: { label: '抓取日志', icon: 'capture', subtitle: '15 分钟窗口采集监控与缺口补拉' },
-  denoise: { label: '数据去噪', icon: 'filter', subtitle: '去噪标准管理、标记时间记录与 VOC 样本验证' },
+  captures: { label: '抓取日志', icon: 'capture', subtitle: '15 分钟窗口采集监控与缺口补拉', adminOnly: true },
+  denoise: { label: '数据去噪', icon: 'filter', subtitle: '去噪标准管理、标记时间记录与 VOC 样本验证', adminOnly: true },
   pushes: { label: '推送记录', icon: 'send', subtitle: '15 分钟推送与每周周报飞书回执' },
   definitions: { label: '问题定义', icon: 'book', subtitle: '目标问题标签、线索词与判定口径' },
-  settings: { label: '系统设置', icon: 'settings', subtitle: '主页去噪显示与原始内容显示模式切换' },
+  users: { label: '账号与权限', icon: 'users', subtitle: '工号口令维护、角色控制与专属问题定义分配', adminOnly: true },
+  settings: { label: '系统设置', icon: 'settings', subtitle: '主页去噪显示与原始内容显示模式切换', adminOnly: true },
 };
 
 const coverageLabels = { covered: '抓取完成', missing: '漏抓', partial: '未抓完整', error: '抓取失败' };
@@ -25,7 +26,12 @@ const icons = {
   heatmap: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   capture: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
   filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/>',
   trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
   plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
   send: '<path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2"/>',
@@ -94,7 +100,9 @@ const pill = (label, kind = '') => `<span class="pill ${kind}">${escape(label)}<
 function readRoute() {
   const raw = location.hash.slice(1);
   const [page, segment, third] = raw.split('/');
-  if (page === 'pushes' || page === 'definitions' || page === 'denoise' || page === 'settings') return { page };
+  if (page === 'pushes' || page === 'definitions' || page === 'denoise' || page === 'settings' || page === 'users') {
+    return { page };
+  }
   if (page === 'captures') {
     if (segment === 'batch' && /^\d{1,12}$/.test(third || '')) {
       return { page: 'batch', start: Number(third), day: localDate(Number(third)) };
@@ -111,6 +119,17 @@ function readRoute() {
   return { page: 'overview' };
 }
 
+let unauthorizedHandler = null;
+
+async function authApi(path, body) {
+  const response = await fetch('/api/auth/' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || '身份验证失败。');
+  return data;
+}
+
 async function api(path, query, body) {
   const filteredQuery = query
     ? Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ''))
@@ -120,6 +139,10 @@ async function api(path, query, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const data = await response.json();
+  if (response.status === 401) {
+    unauthorizedHandler?.(data.error || '登录状态已失效，请重新登录。');
+    throw new Error(data.error || '请先登录。');
+  }
   if (!response.ok) throw new Error(data.error || '读取工作台失败。');
   return data;
 }
@@ -176,6 +199,7 @@ function heatLevel(val, maxVal, coverage) {
 }
 
 function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []) {
+  const isAdmin = view.user?.role === 'admin';
   const hasBatch = Boolean(data);
   const slotStart = selectedSlotInfo?.start ?? data?.start;
   const slotEnd = selectedSlotInfo?.end ?? (slotStart ? slotStart + 900 : null);
@@ -214,13 +238,13 @@ function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []
           </div>
           <p class="wb-slot-desc">该 15 分钟时间窗口尚未完成采集（状态：${escape(coverageLabels[slotCoverage] || slotCoverage)}），暂时没有可展示的 VOC 记录。</p>
         </div>
-        <div class="wb-slot-banner-actions">
+        ${isAdmin ? `<div class="wb-slot-banner-actions">
           ${!requested ? `<button class="button primary" data-action="backfill" data-start="${slotStart}" aria-label="生成 ${escape(windowTime(slotStart, slotEnd))} 补拉任务">${icon('capture', 15)} 生成补拉任务</button>` : ''}
           <a class="button secondary" href="${dateHref(slotDate)}">查看当日抓取日志</a>
-        </div>
+        </div>` : ''}
       </div>
       ${siblingNav}
-      ${empty('该时间段暂无已入库的 VOC 数据', '你可以点击上方「生成补拉任务」加入采集队列，或在热力图中点击其他有颜色的数据块查看明细。')}
+      ${empty('该时间段暂无已入库的 VOC 数据', isAdmin ? '你可以点击上方「生成补拉任务」加入采集队列，或在热力图中点击其他有颜色的数据块查看明细。' : '请在热力图中点击其他有颜色的数据块查看明细。')}
     </section>`;
   }
 
@@ -236,7 +260,7 @@ function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []
   const rowsHtml = data.rows.length ? `<div class="table-scroll"><table class="wb-table wb-records">
     <thead>
       <tr>
-        <th scope="col" class="wb-col-check"><span class="sr-only">选择</span></th>
+        ${isAdmin ? '<th scope="col" class="wb-col-check"><span class="sr-only">选择</span></th>' : ''}
         <th scope="col" class="wb-col-voc">原始 VOC 反馈</th>
         <th scope="col" class="wb-col-tags">平台标签</th>
         <th scope="col" class="wb-col-labels">AI 识别结果</th>
@@ -247,8 +271,11 @@ function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []
     <tbody>${data.rows.map((row) => {
       const hasLabels = row.labels && row.labels.length > 0;
       const openAttr = view.expandAll ? 'open' : '';
+      const labelItems = row.labelMeta?.length
+        ? row.labelMeta
+        : (row.labels || []).map((name) => ({ name, scope: 'common' }));
       return `<tr class="${hasLabels ? 'wb-row-hit' : ''} ${row.noise ? 'wb-row-noise' : ''}">
-        <td class="wb-col-check"><input type="checkbox" data-record="${escape(row.id)}" aria-label="选择 ${escape(row.id)}"></td>
+        ${isAdmin ? `<td class="wb-col-check"><input type="checkbox" data-record="${escape(row.id)}" aria-label="选择 ${escape(row.id)}"></td>` : ''}
         <td class="wb-col-voc">
           <details class="wb-record" ${openAttr}>
             <summary>
@@ -266,9 +293,12 @@ function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []
         <td class="wb-col-tags"><div class="pills">${row.tags.map((tag) =>
           `<button type="button" class="pill tag-clickable ${view.tag === tag ? 'tag-active' : ''}" data-action="quick-tag" data-tag="${escape(tag)}" title="按标签「${escape(tag)}」筛选">${escape(tag)}</button>`
         ).join('') || '<span class="wb-dash">—</span>'}</div></td>
-        <td class="wb-col-labels"><div class="pills">${row.labels.map((tag) =>
-          `<button type="button" class="pill tag-green tag-clickable ${view.tag === tag ? 'tag-active' : ''}" data-action="quick-tag" data-tag="${escape(tag)}" title="按识别结果「${escape(tag)}」筛选">${icon('sparkle', 12)} ${escape(tag)}</button>`
-        ).join('') || '<span class="wb-muted-text">未命中</span>'}</div></td>
+        <td class="wb-col-labels"><div class="pills">${labelItems.map((lb) => {
+          const isCustom = lb.scope === 'custom';
+          const cls = isCustom ? 'tag-custom' : 'tag-green';
+          const prefix = isCustom ? '专属 · ' : '';
+          return `<button type="button" class="pill ${cls} tag-clickable ${view.tag === lb.name ? 'tag-active' : ''}" data-action="quick-tag" data-tag="${escape(lb.name)}" title="${isCustom ? '个人专属问题定义命中 · ' : '平台通用问题定义命中 · '}点击按「${escape(lb.name)}」筛选">${icon('sparkle', 12)} ${prefix}${escape(lb.name)}</button>`;
+        }).join('') || '<span class="wb-muted-text">未命中</span>'}</div></td>
         <td class="wb-col-engine">${processingBadge(row.processing.python)}</td>
         <td class="wb-col-engine">${processingBadge(row.processing.hermes)}</td>
       </tr>`;
@@ -285,13 +315,15 @@ function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []
           ${data.noiseCount ? `<span class="wb-slot-metric">${isDenoised ? `已过滤噪声 <strong>${count(data.noiseCount)}</strong> 条` : `含已标记噪声 <strong>${count(data.noiseCount)}</strong> 条`}</span>` : ''}
           <span class="wb-slot-metric wb-metric-green">命中问题 <strong>${count(data.labeledCount ?? 0)}</strong> 条</span>
         </div>
-        <p class="wb-slot-desc">点击表格中的标题可展开完整反馈原文，点击任意标签胶囊可快速过滤同类反馈。</p>
+        <p class="wb-slot-desc">${isAdmin
+          ? '点击表格中的标题可展开完整反馈原文，点击任意标签胶囊可快速过滤同类反馈。'
+          : '仅展示您有权限查看的通用及专属问题识别结果；点击标题可展开反馈原文。'}</p>
       </div>
       <div class="wb-slot-banner-actions">
-        ${slotCoverage !== 'covered' && !requested
+        ${isAdmin && slotCoverage !== 'covered' && !requested
           ? `<button class="button secondary" data-action="backfill" data-start="${data.start}" aria-label="生成 ${escape(windowTime(data.start, data.end))} 补拉任务">${icon('capture', 15)} 生成补拉任务</button>`
           : ''}
-        <a class="button secondary wb-btn-sm" href="#settings">${icon('settings', 14)} ${isDenoised ? '当前：去噪视图' : '当前：原始视图'}</a>
+        ${isAdmin ? `<a class="button secondary wb-btn-sm" href="#settings">${icon('settings', 14)} ${isDenoised ? '当前：去噪视图' : '当前：原始视图'}</a>` : ''}
         <button class="button secondary" data-action="toggle-expand">${icon('expand', 14)} ${view.expandAll ? '收起全部原文' : '展开全部原文'}</button>
         <button class="button secondary" data-action="refresh">${icon('refresh', 14)} 刷新结果</button>
       </div>
@@ -330,14 +362,14 @@ function renderBatchTableSection(view, data, selectedSlotInfo, siblingSlots = []
         <span class="wb-filter-summary">当前匹配 <strong>${count(data.total)}</strong> 条</span>
         ${view.tag || view.query || view.status ? `<button type="button" class="button text-button wb-btn-sm" data-action="reset-filters">重置筛选</button>` : ''}
       </div>
-      <div class="wb-tools">
+      ${isAdmin ? `<div class="wb-tools">
         <span id="selection-count" class="wb-selection-pill" aria-live="polite">已选 0 条</span>
         <button class="button text-button" data-action="select-all" ${!data.total ? 'disabled' : ''}>全选筛选结果</button>
         <button class="button text-button" data-action="clear" disabled>清空</button>
         <button class="button primary" data-action="reprocess" disabled>${icon('sparkle', 15)} 交给 AI 重新处理</button>
-      </div>
+      </div>` : ''}
     </div>
-    ${data.request ? `<div class="wb-request" role="status">
+    ${isAdmin && data.request ? `<div class="wb-request" role="status">
       <span class="wb-request-dot ${data.request.status}"></span>
       重新处理任务 <strong>#${data.request.id}</strong> · 共 ${count(data.request.count)} 条记录 · 状态：<strong>${escape(taskLabels[data.request.status] || data.request.status)}</strong>
     </div>` : ''}
@@ -597,16 +629,23 @@ function overviewView(view) {
       </table>
     </div>` : empty('所选日期范围内暂无采集窗口记录', hm.latestDate ? `最近有数据的日期为 ${hm.latestDate}，可点击右上角「跳至最新数据日」查看。` : '');
 
+  const isAdmin = view.user?.role === 'admin';
   return `
     <div class="page-heading wb-heading">
       <div>
         <h1>VOC 数据总览与热力看板</h1>
-        <p>通过热力图直观洞察各日期与 15 分钟窗口的数据密度，点击任一数据块即可在下方联动查看具体 VOC 明细。</p>
+        <p>${isAdmin
+          ? '通过热力图直观洞察各日期与 15 分钟窗口的数据密度，点击任一数据块即可在下方联动查看具体 VOC 明细。'
+          : '已按您的账号权限隔离识别结果：仅展示平台通用问题定义及分配给您的个人专属问题定义命中结果。'}</p>
       </div>
       <div class="wb-heading-actions">
-        <a class="button secondary" href="#denoise">${icon('filter', 15)} 去噪标准 (${count(summary.rulesCount ?? 0)})</a>
-        <a class="button secondary" href="#settings">${icon('settings', 15)} ${isDenoised ? '去噪显示中' : '原始显示中'}</a>
-        <a class="button secondary" href="#captures">${icon('capture', 15)} 抓取日志</a>
+        ${isAdmin ? `
+          <a class="button secondary" href="#denoise">${icon('filter', 15)} 去噪标准 (${count(summary.rulesCount ?? 0)})</a>
+          <a class="button secondary" href="#settings">${icon('settings', 15)} ${isDenoised ? '去噪显示中' : '原始显示中'}</a>
+          <a class="button secondary" href="#captures">${icon('capture', 15)} 抓取日志</a>
+        ` : `
+          <a class="button secondary" href="#definitions">${icon('book', 15)} 查看我的问题定义</a>
+        `}
         <button class="button secondary" data-action="refresh">${icon('refresh', 15)} 刷新看板</button>
       </div>
     </div>
@@ -821,6 +860,7 @@ function batchView(view) {
 
 function pushView(view) {
   const { data } = view;
+  const isAdmin = view.user?.role === 'admin';
   const stats = data.stats || {
     totalAll: data.total,
     success: data.rows.filter((r) => r.status === 'success').length,
@@ -834,6 +874,7 @@ function pushView(view) {
     <thead>
       <tr>
         <th scope="col">推送类型</th>
+        <th scope="col">分发范围</th>
         <th scope="col">所属周期</th>
         <th scope="col">写入时间 (UTC+8)</th>
         <th scope="col">写入结果</th>
@@ -845,6 +886,11 @@ function pushView(view) {
       const period = weekly
         ? `${localDate(row.period_start)} 至 ${localDate(row.period_end - 1)}`
         : `${localDate(row.period_start)} ${windowTime(row.period_start, row.period_end)}`;
+      const audienceCell = row.audience === 'personal'
+        ? (isAdmin && row.targets?.length
+          ? `<div class="pills">${row.targets.map((t) => pill(`专属 → ${t.name} (${t.employeeId})`, 'tag-custom')).join('')}</div>`
+          : pill('个人专属推送', 'tag-custom'))
+        : pill('全员通用推送', 'tag-neutral');
       return `<tr>
         <th scope="row">
           <span class="wb-push-kind ${weekly ? 'is-weekly' : 'is-quarter'}">
@@ -852,17 +898,22 @@ function pushView(view) {
             ${weekly ? '每周周报' : '15 分钟推送'}
           </span>
         </th>
+        <td>${audienceCell}</td>
         <td class="mono">${escape(period)}</td>
         <td class="mono">${escape(dateTime(row.written_at))}</td>
         <td>${row.status === 'success' ? pill('已写入飞书', 'tag-green') : pill('写入失败', 'tag-warn')}</td>
-        <td>${!weekly ? `<a class="button text-button wb-btn-sm" href="${overviewSlotHref(row.period_start)}">查看该窗口数据</a>` : `<a class="button text-button wb-btn-sm" href="${dateHref(localDate(row.period_start))}">查看周期日志</a>`}</td>
+        <td>${!weekly
+          ? `<a class="button text-button wb-btn-sm" href="${overviewSlotHref(row.period_start)}">查看该窗口数据</a>`
+          : (isAdmin ? `<a class="button text-button wb-btn-sm" href="${dateHref(localDate(row.period_start))}">查看周期日志</a>` : `<a class="button text-button wb-btn-sm" href="#overview">前往总览</a>`)}</td>
       </tr>`;
     }).join('')}</tbody></table></div>` : empty('暂无飞书写入记录。', '执行端完成 15 分钟快报或周报发送并收到飞书回执后，会自动在此处记录。');
 
   return `<div class="page-heading wb-heading">
       <div>
         <h1>${pages.pushes.label}</h1>
-        <p>跟踪 15 分钟周期推送与每周汇总周报的飞书多维表格/群消息写入回执。</p>
+        <p>${isAdmin
+          ? '跟踪 15 分钟周期推送与每周汇总周报的飞书写入回执，可查看全员通用与按工号隔离分发记录。'
+          : '仅展示全员通用推送以及定向分发给您本人的飞书推送回执。'}</p>
       </div>
       <button class="button secondary" data-action="refresh">${icon('refresh', 14)} 刷新记录</button>
     </div>
@@ -871,7 +922,7 @@ function pushView(view) {
       <div class="card wb-kpi-card">
         <div class="wb-kpi-top"><span class="wb-kpi-label">累计推送记录</span></div>
         <div class="wb-kpi-value"><strong>${count(stats.totalAll)}</strong> <small>条</small></div>
-        <p class="wb-kpi-desc">飞书回执持久化记录总数</p>
+        <p class="wb-kpi-desc">您可见的飞书回执持久化记录总数</p>
       </div>
       <div class="card wb-kpi-card">
         <div class="wb-kpi-top"><span class="wb-kpi-label">15 分钟实时推送</span></div>
@@ -913,59 +964,199 @@ function pushView(view) {
 
 function definitionsView(view) {
   const { data } = view;
+  const canManage = Boolean(data.canManage);
   const allRules = data.rules || [];
+  const allUsers = data.users || [];
   const groups = [...new Set(allRules.map((r) => r.group).filter(Boolean))];
   const keyword = (view.defQuery || '').trim().toLowerCase();
   const groupFilter = view.defGroup || '';
+  const scopeFilter = view.defScope || '';
+
+  const commonCount = allRules.filter((r) => (r.scope || 'common') === 'common').length;
+  const customCount = allRules.filter((r) => r.scope === 'custom').length;
 
   const filteredRules = allRules.filter((rule) => {
+    if (scopeFilter && (rule.scope || 'common') !== scopeFilter) return false;
     if (groupFilter && rule.group !== groupFilter) return false;
     if (!keyword) return true;
     const haystack = [
       rule.id, rule.label, rule.description, rule.owner, rule.group,
       ...(rule.source_tags || []), ...(rule.clues || []),
+      ...(rule.visibleTo || []),
+      ...((rule.visibleUsers || []).map((u) => u.name)),
     ].filter(Boolean).join('\n').toLowerCase();
     return haystack.includes(keyword);
   });
 
+  const draft = view.defDraft || {
+    editing: false, id: '', label: '', scope: 'custom', owner: '', group: '',
+    description: '', sourceTags: '', clues: '', hit: '', exclude: '', evidence: '',
+    visibleTo: [], enabled: true,
+  };
+
+  const editorCard = canManage ? `
+    <section class="card wb-admin-form-card" aria-label="新增或编辑标准化问题定义">
+      <div class="section-head">
+        <div>
+          <h2>${draft.editing ? `编辑问题定义 · ${escape(draft.id)}` : '新增标准化问题定义（通用 / 个人专属）'}</h2>
+          <p>平台侧可将业务方诉求翻译为统一标准规则纳入模型处理池；选择「个人专属」并勾选工号后，处理结果仅分发给对应人员。</p>
+        </div>
+        ${draft.editing ? pill('编辑模式', 'tag-blue') : pill('统一处理 · 隔离分发', 'tag-green')}
+      </div>
+      <form id="wb-def-form" class="wb-admin-form">
+        <div class="wb-form-grid-4">
+          <label class="wb-form-field">
+            <span>规则 ID <em>*</em></span>
+            <input id="def-in-id" type="text" value="${escape(draft.id)}" ${draft.editing ? 'readonly' : ''} placeholder="如 custom_voice_lag" required>
+          </label>
+          <label class="wb-form-field">
+            <span>问题标签名称 <em>*</em></span>
+            <input id="def-in-label" type="text" value="${escape(draft.label)}" placeholder="如 语音延迟" required>
+          </label>
+          <label class="wb-form-field">
+            <span>分发范围 <em>*</em></span>
+            <select id="def-in-scope">
+              <option value="custom" ${draft.scope === 'custom' ? 'selected' : ''}>个人专属（仅所选工号可见）</option>
+              <option value="common" ${draft.scope === 'common' ? 'selected' : ''}>平台通用（所有登录账号可见）</option>
+            </select>
+          </label>
+          <label class="wb-form-field">
+            <span>状态</span>
+            <select id="def-in-enabled">
+              <option value="1" ${draft.enabled !== false ? 'selected' : ''}>启用（参与统一处理）</option>
+              <option value="0" ${draft.enabled === false ? 'selected' : ''}>停用（暂不参与处理）</option>
+            </select>
+          </label>
+        </div>
+
+        ${draft.scope === 'custom' ? `
+          <div class="wb-picker-box">
+            <div class="wb-picker-title">分配可见工号（仅以下勾选成员及平台管理员可见该定义与识别结果）</div>
+            <div class="wb-picker-grid">
+              ${allUsers.filter((u) => u.role !== 'admin').length ? allUsers.filter((u) => u.role !== 'admin').map((u) => `
+                <label class="wb-picker-item">
+                  <input type="checkbox" name="def-visible-to" value="${escape(u.employeeId)}" ${(draft.visibleTo || []).includes(u.employeeId) ? 'checked' : ''}>
+                  <span>${escape(u.name)}</span>
+                  <small class="mono">${escape(u.employeeId)}</small>
+                </label>`).join('') : '<span class="wb-muted-text">暂无普通成员账号，请先在「账号与权限」页面录入工号。</span>'}
+            </div>
+          </div>` : ''}
+
+        <div class="wb-form-grid-2">
+          <label class="wb-form-field">
+            <span>问题定义描述 <em>*</em></span>
+            <textarea id="def-in-desc" placeholder="明确描述该问题的现象边界，便于模型准确识别…" required>${escape(draft.description)}</textarea>
+          </label>
+          <div class="wb-form-grid-2">
+            <label class="wb-form-field">
+              <span>负责人</span>
+              <input id="def-in-owner" type="text" value="${escape(draft.owner)}" placeholder="如 张三">
+            </label>
+            <label class="wb-form-field">
+              <span>业务分组</span>
+              <input id="def-in-group" type="text" value="${escape(draft.group)}" placeholder="如 大文件专项">
+            </label>
+            <label class="wb-form-field">
+              <span>来源信号标签（逗号分隔）</span>
+              <input id="def-in-source-tags" type="text" value="${escape(draft.sourceTags)}" placeholder="如 性能卡顿, 会议音频">
+            </label>
+            <label class="wb-form-field">
+              <span>二层文本线索词（逗号分隔）</span>
+              <input id="def-in-clues" type="text" value="${escape(draft.clues)}" placeholder="如 大文件, 附件">
+            </label>
+          </div>
+        </div>
+
+        <div class="wb-form-grid-3">
+          <label class="wb-form-field">
+            <span>判定口径 · 命中（选填）</span>
+            <input id="def-in-hit" type="text" value="${escape(draft.hit)}" placeholder="明确命中的条件说明">
+          </label>
+          <label class="wb-form-field">
+            <span>判定口径 · 排除（选填）</span>
+            <input id="def-in-exclude" type="text" value="${escape(draft.exclude)}" placeholder="需排除的非问题场景">
+          </label>
+          <label class="wb-form-field">
+            <span>判定口径 · 硬证据（选填）</span>
+            <input id="def-in-evidence" type="text" value="${escape(draft.evidence)}" placeholder="模型提取证据的要求">
+          </label>
+        </div>
+
+        <div class="wb-form-actions">
+          <button type="submit" class="button primary">${icon('check', 15)} ${draft.editing ? '保存修改' : '保存并加入统一处理标准池'}</button>
+          ${draft.editing ? `<button type="button" class="button secondary" data-action="cancel-def-edit">取消编辑</button>` : ''}
+        </div>
+      </form>
+      <details class="wb-import-details">
+        <summary>批量导入问题定义 JSON（支持同时导入通用与个人专属规则）</summary>
+        <div class="wb-import-body">
+          <textarea id="def-import-json" placeholder='[{"id":"custom_demo","label":"示例专属问题","scope":"custom","visibleTo":["E1001"],"description":"问题描述","source_tags":["性能卡顿"],"clues":["关键词"]}]'></textarea>
+          <div class="wb-form-actions">
+            <button type="button" class="button secondary wb-btn-sm" data-action="import-defs">执行 JSON 批量导入</button>
+          </div>
+        </div>
+      </details>
+    </section>` : '';
+
   const content = filteredRules.length ? `<div class="table-scroll"><table class="wb-table wb-definitions">
     <thead>
       <tr>
-        <th scope="col">目标标签</th>
+        <th scope="col">目标标签与可见范围</th>
         <th scope="col">定义与判定口径</th>
         <th scope="col">来源信号标签与预筛线索</th>
+        ${canManage ? '<th scope="col">管理</th>' : ''}
       </tr>
     </thead>
-    <tbody>${filteredRules.map((rule) => `<tr>
-      <th scope="row">
-        <div class="wb-def-title">
-          <strong>${escape(rule.label)}</strong>
-          ${rule.id ? `<span class="mono wb-id-chip">${escape(rule.id)}</span>` : ''}
-        </div>
-        <div class="pills wb-def-badges">
-          ${rule.group ? pill(rule.group, 'tag-green') : ''}
-          ${rule.owner ? pill('负责人 · ' + rule.owner, 'tag-neutral') : ''}
-        </div>
-      </th>
-      <td>
-        <div class="wb-def-desc">${escape(rule.description)}</div>
-        ${rule.common ? `<details class="wb-def-common">
-          <summary>查看通用判定口径（命中 / 排除 / 硬证据）</summary>
-          <div class="wb-def-common-body">
-            ${Object.entries(rule.common).map(([k, v]) => `<div class="wb-def-criterion"><strong>${escape(k)}：</strong><span>${escape(v)}</span></div>`).join('')}
+    <tbody>${filteredRules.map((rule) => {
+      const isCustom = rule.scope === 'custom';
+      const scopeBadge = isCustom
+        ? (canManage
+          ? (rule.visibleUsers?.length
+            ? rule.visibleUsers.map((u) => pill(`专属 · ${u.name} (${u.employeeId})`, 'tag-custom')).join('')
+            : pill('专属 · 未分配人员', 'tag-warn'))
+          : pill('我的专属定义', 'tag-custom'))
+        : pill('平台通用', 'tag-green');
+      return `<tr class="${rule.enabled === false ? 'wb-def-disabled' : ''}">
+        <th scope="row">
+          <div class="wb-def-title">
+            <strong>${escape(rule.label)}</strong>
+            ${rule.id ? `<span class="mono wb-id-chip">${escape(rule.id)}</span>` : ''}
+            ${rule.enabled === false ? pill('已停用', 'tag-warn') : ''}
           </div>
-        </details>` : ''}
-      </td>
-      <td class="wb-def-clues-col">
-        ${rule.source_tags?.length ? `<div class="wb-def-tag-group"><small>来源标签匹配：</small><div class="pills">${rule.source_tags.map((t) => pill(t, 'tag-blue')).join('')}</div></div>` : ''}
-        ${rule.clues?.length ? `<div class="wb-def-tag-group"><small>二层文本线索：</small><div class="pills">${rule.clues.map((c) => pill(c, 'tag-neutral')).join('')}</div></div>` : ''}
-      </td>
-    </tr>`).join('')}</tbody></table></div>` : empty('没有匹配的问题定义。', '请尝试清空搜索关键词或切换分组。');
+          <div class="pills wb-def-badges">
+            ${scopeBadge}
+            ${rule.group ? pill(rule.group, 'tag-neutral') : ''}
+            ${rule.owner ? pill('负责人 · ' + rule.owner, 'tag-neutral') : ''}
+          </div>
+        </th>
+        <td>
+          <div class="wb-def-desc">${escape(rule.description)}</div>
+          ${rule.common ? `<details class="wb-def-common">
+            <summary>查看通用判定口径（命中 / 排除 / 硬证据）</summary>
+            <div class="wb-def-common-body">
+              ${Object.entries(rule.common).map(([k, v]) => `<div class="wb-def-criterion"><strong>${escape(k)}：</strong><span>${escape(v)}</span></div>`).join('')}
+            </div>
+          </details>` : ''}
+        </td>
+        <td class="wb-def-clues-col">
+          ${rule.source_tags?.length ? `<div class="wb-def-tag-group"><small>来源标签匹配：</small><div class="pills">${rule.source_tags.map((t) => pill(t, 'tag-blue')).join('')}</div></div>` : ''}
+          ${rule.clues?.length ? `<div class="wb-def-tag-group"><small>二层文本线索：</small><div class="pills">${rule.clues.map((c) => pill(c, 'tag-neutral')).join('')}</div></div>` : ''}
+        </td>
+        ${canManage ? `<td>
+          <div class="wb-inline-actions">
+            <button type="button" class="button secondary wb-btn-sm" data-action="edit-def" data-id="${escape(rule.id)}">${icon('edit', 13)} 编辑</button>
+            ${rule.origin !== 'base' ? `<button type="button" class="button secondary wb-btn-sm wb-btn-danger" data-action="delete-def" data-id="${escape(rule.id)}" data-label="${escape(rule.label)}">${icon('trash', 13)} 删除</button>` : ''}
+          </div>
+        </td>` : ''}
+      </tr>`;
+    }).join('')}</tbody></table></div>` : empty('没有匹配的问题定义。', '请尝试清空搜索关键词或切换范围/分组筛选。');
 
   return `<div class="page-heading wb-heading">
       <div>
         <h1>${pages.definitions.label}</h1>
-        <p>当前配置的目标问题标签、来源映射及二层漏识别补提线索${data.version ? ` · 版本 ${escape(data.version)}` : ''}。</p>
+        <p>${canManage
+          ? `统一维护平台通用问题定义与个人专属问题定义（当前共 ${count(allRules.length)} 条：通用 ${count(commonCount)} 条，专属 ${count(customCount)} 条）。`
+          : `当前为您生效 ${count(allRules.length)} 条问题定义（平台通用 ${count(commonCount)} 条 · 我的专属 ${count(customCount)} 条），他人专属定义已自动隔离。`}</p>
       </div>
       <div class="wb-tools">
         ${data.version ? pill(`版本 ${data.version}`, 'version-pill') : ''}
@@ -973,21 +1164,165 @@ function definitionsView(view) {
       </div>
     </div>
 
+    ${editorCard}
+
     <section class="card" aria-label="目标标签定义">
       <div class="wb-batch-tools">
         <div class="wb-tools">
+          <div class="tabs wb-status-tabs" role="tablist" aria-label="定义范围筛选">
+            <button type="button" data-action="def-scope" data-scope="" aria-pressed="${!scopeFilter}">全部 (${count(allRules.length)})</button>
+            <button type="button" data-action="def-scope" data-scope="common" aria-pressed="${scopeFilter === 'common'}">平台通用 (${count(commonCount)})</button>
+            <button type="button" data-action="def-scope" data-scope="custom" aria-pressed="${scopeFilter === 'custom'}">${canManage ? '个人专属' : '我的专属'} (${count(customCount)})</button>
+          </div>
           ${groups.length ? `<div class="tabs wb-status-tabs" role="tablist" aria-label="定义分组筛选">
-            <button type="button" data-action="def-group" data-group="" aria-pressed="${!groupFilter}">全部 (${count(allRules.length)})</button>
-            ${groups.map((g) => `<button type="button" data-action="def-group" data-group="${escape(g)}" aria-pressed="${groupFilter === g}">${escape(g)} (${count(allRules.filter((r) => r.group === g).length)})</button>`).join('')}
-          </div>` : `<span class="wb-filter-summary">共配置 <strong>${count(allRules.length)}</strong> 个目标问题定义</span>`}
+            <button type="button" data-action="def-group" data-group="" aria-pressed="${!groupFilter}">全部分组</button>
+            ${groups.map((g) => `<button type="button" data-action="def-group" data-group="${escape(g)}" aria-pressed="${groupFilter === g}">${escape(g)}</button>`).join('')}
+          </div>` : ''}
         </div>
         <div class="wb-search-wrap">
           <span class="wb-search-icon">${icon('search', 15)}</span>
-          <input id="def-search" type="search" value="${escape(view.defQuery || '')}" placeholder="搜索标签名、定义、负责人或线索词…" aria-label="搜索问题定义">
+          <input id="def-search" type="search" value="${escape(view.defQuery || '')}" placeholder="搜索标签名、定义、负责人或工号…" aria-label="搜索问题定义">
           ${view.defQuery ? `<button type="button" class="wb-search-clear" data-action="clear-def-search" aria-label="清空搜索">×</button>` : ''}
         </div>
       </div>
       ${content}
+    </section>`;
+}
+
+function usersView(view) {
+  const { data } = view;
+  const users = data.users || [];
+  const stats = data.stats || { total: users.length, admins: 0, members: 0, active: 0 };
+  const draft = view.userDraft || {
+    editing: false, employeeId: '', name: '', role: 'user', passcode: '', note: '', active: true,
+  };
+
+  const rowsHtml = users.length ? `<div class="table-scroll"><table class="wb-table">
+    <thead>
+      <tr>
+        <th scope="col">工号</th>
+        <th scope="col">姓名与业务说明</th>
+        <th scope="col">角色</th>
+        <th scope="col">已分配专属问题定义</th>
+        <th scope="col">状态</th>
+        <th scope="col">管理操作</th>
+      </tr>
+    </thead>
+    <tbody>${users.map((u) => {
+      const isSelf = u.employeeId === view.user?.employeeId;
+      return `<tr class="${u.active ? '' : 'wb-def-disabled'}">
+        <th scope="row"><span class="mono wb-id-chip">${escape(u.employeeId)}</span>${isSelf ? ' ' + pill('当前登录', 'tag-blue') : ''}</th>
+        <td>
+          <strong>${escape(u.name)}</strong>
+          ${u.note ? `<div class="wb-muted-text" style="margin-top:3px;font-size:12px;">${escape(u.note)}</div>` : ''}
+        </td>
+        <td>${u.role === 'admin' ? pill('平台管理员', 'tag-green') : pill('普通成员', 'tag-neutral')}</td>
+        <td>${u.role === 'admin'
+          ? '<span class="wb-muted-text">全量可见（通用 + 全部专属）</span>'
+          : (u.customRules?.length
+            ? `<div class="pills">${u.customRules.map((r) => pill(r.label, 'tag-custom')).join('')}</div>`
+            : '<span class="wb-muted-text">仅通用问题定义</span>')}</td>
+        <td>${u.active ? pill('已启用', 'tag-green') : pill('已停用', 'tag-warn')}</td>
+        <td>
+          <div class="wb-inline-actions">
+            <button type="button" class="button secondary wb-btn-sm" data-action="edit-user" data-emp="${escape(u.employeeId)}">${icon('edit', 13)} 编辑 / 改口令</button>
+            ${!isSelf ? `<button type="button" class="button secondary wb-btn-sm" data-action="toggle-user-active" data-emp="${escape(u.employeeId)}">${u.active ? '停用' : '启用'}</button>` : ''}
+            ${!isSelf ? `<button type="button" class="button secondary wb-btn-sm wb-btn-danger" data-action="delete-user" data-emp="${escape(u.employeeId)}">${icon('trash', 13)} 删除</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>` : empty('暂无账号记录', '请通过上方表单录入工号与访问口令。');
+
+  return `
+    <div class="page-heading wb-heading">
+      <div>
+        <h1>账号与访问权限管理</h1>
+        <p>录入收集好的成员工号与个人口令（口令以 PBKDF2 加盐哈希安全存储），并在「问题定义」页为不同成员分配专属问题定义。</p>
+      </div>
+      <div class="wb-heading-actions">
+        <a class="button secondary" href="#definitions">${icon('book', 15)} 分配专属问题定义 →</a>
+        <button class="button secondary" data-action="refresh">${icon('refresh', 14)} 刷新列表</button>
+      </div>
+    </div>
+
+    <div class="wb-kpi-grid wb-kpi-compact">
+      <div class="card wb-kpi-card">
+        <div class="wb-kpi-top"><span class="wb-kpi-label">已录入工号</span><span class="wb-kpi-icon">${icon('users', 18)}</span></div>
+        <div class="wb-kpi-value"><strong>${count(stats.total)}</strong> <small>人</small></div>
+        <p class="wb-kpi-desc">已登记可登录工作台的账号总数</p>
+      </div>
+      <div class="card wb-kpi-card tone-blue">
+        <div class="wb-kpi-top"><span class="wb-kpi-label">普通业务成员</span><span class="wb-kpi-icon">${icon('lock', 18)}</span></div>
+        <div class="wb-kpi-value"><strong>${count(stats.members)}</strong> <small>人</small></div>
+        <p class="wb-kpi-desc">按权限隔离查看通用及个人专属结果</p>
+      </div>
+      <div class="card wb-kpi-card">
+        <div class="wb-kpi-top"><span class="wb-kpi-label">平台管理员</span><span class="wb-kpi-icon">${icon('shield', 18)}</span></div>
+        <div class="wb-kpi-value"><strong>${count(stats.admins)}</strong> <small>人</small></div>
+        <p class="wb-kpi-desc">负责账号维护、定义标准化与数据处理</p>
+      </div>
+      <div class="card wb-kpi-card">
+        <div class="wb-kpi-top"><span class="wb-kpi-label">当前启用中</span><span class="wb-kpi-icon">${icon('check', 18)}</span></div>
+        <div class="wb-kpi-value"><strong>${count(stats.active)}</strong> <small>人</small></div>
+        <p class="wb-kpi-desc">停用或重置口令会立即踢出旧会话</p>
+      </div>
+    </div>
+
+    <section class="card wb-admin-form-card" aria-label="录入或编辑账号">
+      <div class="section-head">
+        <div>
+          <h2>${draft.editing ? `编辑工号 · ${escape(draft.employeeId)}` : '录入新工号与访问口令'}</h2>
+          <p>${draft.editing ? '修改姓名、角色或留空口令以保留原口令；填写新口令将立即重置并使该账号旧会话失效。' : '输入从成员收集到的工号和口令（至少 4 位），保存后即可使用该工号和口令登录。'}</p>
+        </div>
+        ${draft.editing ? pill('编辑模式', 'tag-blue') : pill('口令加盐加密存储', 'tag-green')}
+      </div>
+      <form id="wb-user-form" class="wb-admin-form">
+        <div class="wb-form-grid-4">
+          <label class="wb-form-field">
+            <span>工号 <em>*</em></span>
+            <input id="user-in-emp" type="text" value="${escape(draft.employeeId)}" ${draft.editing ? 'readonly' : ''} placeholder="如 E1003" required>
+          </label>
+          <label class="wb-form-field">
+            <span>姓名 / 显示名</span>
+            <input id="user-in-name" type="text" value="${escape(draft.name)}" placeholder="如 王五">
+          </label>
+          <label class="wb-form-field">
+            <span>访问口令 ${draft.editing ? '（留空不修改）' : '<em>*</em>'}</span>
+            <input id="user-in-passcode" type="text" value="${escape(draft.passcode)}" placeholder="${draft.editing ? '如需重置请输入新口令' : '至少 4 位字符'}" ${draft.editing ? '' : 'required'}>
+          </label>
+          <label class="wb-form-field">
+            <span>角色</span>
+            <select id="user-in-role">
+              <option value="user" ${draft.role !== 'admin' ? 'selected' : ''}>普通成员（数据隔离）</option>
+              <option value="admin" ${draft.role === 'admin' ? 'selected' : ''}>平台管理员（全量权限）</option>
+            </select>
+          </label>
+        </div>
+        <div class="wb-form-grid-2">
+          <label class="wb-form-field">
+            <span>业务备注 / 数据诉求说明</span>
+            <input id="user-in-note" type="text" value="${escape(draft.note)}" placeholder="如 负责桌面端会议音频，关注特定异常标签">
+          </label>
+          <div class="wb-form-actions" style="align-self:end;">
+            <button type="submit" class="button primary">${icon('check', 15)} ${draft.editing ? '保存账号修改' : '添加账号'}</button>
+            ${draft.editing ? `<button type="button" class="button secondary" data-action="cancel-user-edit">取消编辑</button>` : ''}
+          </div>
+        </div>
+      </form>
+      <details class="wb-import-details">
+        <summary>批量导入收集好的工号与口令（支持每行「工号,姓名,口令,角色,备注」或 JSON 数组）</summary>
+        <div class="wb-import-body">
+          <textarea id="user-import-text" placeholder="E1003,王五,pass1003,user,会议专项&#10;E1004,赵六,pass1004,user,文档协作"></textarea>
+          <div class="wb-form-actions">
+            <button type="button" class="button secondary wb-btn-sm" data-action="import-users">执行批量导入</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" aria-label="账号列表">
+      ${rowsHtml}
     </section>`;
 }
 
@@ -1335,7 +1670,52 @@ function settingsView(view) {
   `;
 }
 
+function parseUsersImportText(raw) {
+  const text = (raw || '').trim();
+  if (!text) throw new Error('请输入要导入的工号与口令内容。');
+  if (text.startsWith('[') || text.startsWith('{')) {
+    const parsed = JSON.parse(text);
+    const items = Array.isArray(parsed) ? parsed : parsed.users;
+    if (!Array.isArray(items) || !items.length) throw new Error('JSON 需包含非空账号数组。');
+    return items;
+  }
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+  const items = [];
+  for (const line of lines) {
+    const cols = line.split(/[,\t，]+/).map((c) => c.trim());
+    if (cols.length < 2) throw new Error(`行格式错误：「${line}」（至少需要工号与口令，或工号,姓名,口令）`);
+    if (cols.length === 2) {
+      items.push({ employeeId: cols[0], name: cols[0], passcode: cols[1], role: 'user', note: '' });
+    } else {
+      items.push({
+        employeeId: cols[0],
+        name: cols[1] || cols[0],
+        passcode: cols[2] || '',
+        role: cols[3] === 'admin' ? 'admin' : 'user',
+        note: cols.slice(4).join(' '),
+      });
+    }
+  }
+  return items;
+}
+
+function emptyDefDraft() {
+  return {
+    editing: false, id: '', label: '', scope: 'custom', owner: '', group: '',
+    description: '', sourceTags: '', clues: '', hit: '', exclude: '', evidence: '',
+    visibleTo: [], enabled: true,
+  };
+}
+
+function emptyUserDraft() {
+  return {
+    editing: false, employeeId: '', name: '', role: 'user', passcode: '', note: '', active: true,
+  };
+}
+
 function startWorkbench() {
+  const authGate = document.getElementById('auth-gate');
+  const appShell = document.getElementById('app-shell');
   const main = document.getElementById('main');
   const sidebar = document.getElementById('sidebar');
   const topbar = document.getElementById('topbar');
@@ -1347,8 +1727,10 @@ function startWorkbench() {
     denoise: denoiseView,
     pushes: pushView,
     definitions: definitionsView,
+    users: usersView,
     settings: settingsView,
   };
+  let authState = { authenticated: false, user: null, demo: false };
   let current;
   let toastTimer;
   let autoRefresh = false;
@@ -1375,16 +1757,112 @@ function startWorkbench() {
     toastTimer = setTimeout(() => { toast.hidden = true; }, 5200);
   }
 
+  function showLoginGate(errorMessage = '') {
+    clearInterval(autoTimer);
+    autoRefresh = false;
+    current = null;
+    appShell.hidden = true;
+    authGate.hidden = false;
+    const demoBox = authState.demo ? `
+      <div class="auth-demo-box">
+        <div class="auth-demo-title">演示模式 · 一键填入体验按工号权限隔离</div>
+        <div class="auth-demo-list">
+          <button type="button" class="auth-demo-btn" data-demo-emp="admin" data-demo-code="voc-admin-2026">
+            <span><strong>admin</strong>（平台管理员）</span>
+            <small>全量数据 + 账号/定义管理</small>
+          </button>
+          <button type="button" class="auth-demo-btn" data-demo-emp="E1001" data-demo-code="1001">
+            <span><strong>E1001</strong>（张三）</span>
+            <small>通用 + 大文件加载专属</small>
+          </button>
+          <button type="button" class="auth-demo-btn" data-demo-emp="E1002" data-demo-code="1002">
+            <span><strong>E1002</strong>（李四）</span>
+            <small>通用 + 附件打开专属</small>
+          </button>
+        </div>
+      </div>` : '';
+
+    authGate.innerHTML = `
+      <div class="auth-card">
+        <div class="auth-brand">
+          <span class="auth-brand-mark" aria-hidden="true">${icon('logo', 22)}</span>
+          <div>
+            <h1>VOC 处理工作台</h1>
+            <p>请使用平台分配的工号与专属口令登录</p>
+          </div>
+        </div>
+        ${errorMessage ? `<div class="auth-error" role="alert">${escape(errorMessage)}</div>` : ''}
+        <form id="wb-login-form" class="auth-form">
+          <label>
+            <span>工号</span>
+            <input id="login-emp" name="employeeId" type="text" autocomplete="username" placeholder="请输入工号（如 E1001）" required autofocus>
+          </label>
+          <label>
+            <span>访问口令</span>
+            <input id="login-passcode" name="passcode" type="password" autocomplete="current-password" placeholder="请输入您的访问口令" required>
+          </label>
+          <button type="submit" class="button primary auth-submit" id="login-submit">${icon('lock', 15)} 登录工作台</button>
+        </form>
+        ${demoBox}
+        <p class="auth-hint">登录后，系统仅为您展示平台通用问题定义及分配给您本人的专属问题定义识别结果；不同成员的专属数据严格隔离。如需开通或重置口令，请联系平台管理员。</p>
+      </div>`;
+
+    const form = authGate.querySelector('#wb-login-form');
+    const empInput = authGate.querySelector('#login-emp');
+    const codeInput = authGate.querySelector('#login-passcode');
+    const submitBtn = authGate.querySelector('#login-submit');
+
+    for (const btn of authGate.querySelectorAll('[data-demo-emp]')) {
+      btn.addEventListener('click', () => {
+        empInput.value = btn.dataset.demoEmp || '';
+        codeInput.value = btn.dataset.demoCode || '';
+        form.requestSubmit();
+      });
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const employeeId = empInput.value.trim();
+      const passcode = codeInput.value;
+      if (!employeeId || !passcode) return;
+      submitBtn.disabled = true;
+      submitBtn.textContent = '正在验证…';
+      try {
+        const res = await authApi('login', { employeeId, passcode });
+        authState = { authenticated: true, user: res.user, demo: Boolean(res.demo) };
+        authGate.hidden = true;
+        appShell.hidden = false;
+        notify(`欢迎回来，${res.user.name}（${res.user.employeeId}）`);
+        navigate();
+      } catch (error) {
+        showLoginGate(error.message);
+        const retryEmp = authGate.querySelector('#login-emp');
+        if (retryEmp) {
+          retryEmp.value = employeeId;
+          authGate.querySelector('#login-passcode')?.focus();
+        }
+      }
+    });
+  }
+
+  unauthorizedHandler = (msg) => {
+    authState = { ...authState, authenticated: false, user: null };
+    showLoginGate(msg);
+  };
+
   function chrome(view) {
+    const isAdmin = authState.user?.role === 'admin';
     const activePage = view.page === 'batch' ? 'captures' : view.page;
     const meta = pages[activePage] || pages.overview;
+    const visiblePages = Object.entries(pages).filter(([, item]) => isAdmin || !item.adminOnly);
+
     sidebar.innerHTML = `
       <a class="brand" href="#overview">
         <span class="brand-mark" aria-hidden="true">${icon('logo', 21)}</span>
-        <span><strong>VOC 工作台</strong><small>情报分析与分发</small></span>
+        <span><strong>VOC 工作台</strong><small>${isAdmin ? '平台管理与分发' : '个人专属数据视图'}</small></span>
       </a>
       <nav class="navigation" aria-label="主要页面">
-        ${Object.entries(pages).map(([id, item]) => `
+        ${visiblePages.map(([id, item]) => `
           <a href="#${id}" ${id === activePage ? 'aria-current="page"' : ''}>
             ${icon(item.icon, 18)}
             <span>${escape(item.label)}</span>
@@ -1395,7 +1873,9 @@ function startWorkbench() {
         <span class="local-icon">${icon('clock', 16)}</span>
         <span>
           <strong>UTC+8 东八区</strong>
-          <small><a class="wb-legacy-link" href="/legacy">打开旧版处理台 →</a></small>
+          ${isAdmin
+            ? '<small><a class="wb-legacy-link" href="/legacy">打开旧版处理台 →</a></small>'
+            : `<small>已按工号 ${escape(authState.user?.employeeId || '')} 隔离</small>`}
         </span>
       </div>`;
 
@@ -1411,7 +1891,12 @@ function startWorkbench() {
           <span class="wb-pulse-dot"></span>
           自动刷新 ${autoRefresh ? '已开启' : '关闭'}
         </button>
-        <span class="status-chip"><i></i> SQLite 实时连接</span>
+        <span class="wb-user-chip" title="当前登录工号：${escape(authState.user?.employeeId || '')}">
+          <strong>${escape(authState.user?.name || '')}</strong>
+          <small>${escape(authState.user?.employeeId || '')}</small>
+          <span class="wb-role-badge ${isAdmin ? 'is-admin' : ''}">${isAdmin ? '管理员' : '成员'}</span>
+        </span>
+        <button type="button" class="button secondary wb-btn-sm" id="wb-logout-btn">${icon('logout', 13)} 退出</button>
       </div>`;
 
     topbar.querySelector('#wb-auto-refresh')?.addEventListener('click', () => {
@@ -1425,6 +1910,17 @@ function startWorkbench() {
         }, 10000);
       }
       chrome(current);
+    });
+
+    topbar.querySelector('#wb-logout-btn')?.addEventListener('click', async () => {
+      try {
+        await authApi('logout', {});
+      } catch {
+        // Ignore network errors on logout and clear local UI state
+      }
+      authState = { ...authState, authenticated: false, user: null };
+      showLoginGate('');
+      notify('已退出登录');
     });
   }
 
@@ -1579,6 +2075,10 @@ function startWorkbench() {
         } else {
           view.denoiseCases = null;
         }
+      } else if (view.page === 'users') {
+        const result = await api('users');
+        if (current !== view || serial !== view.serial) return;
+        view.data = result;
       } else if (view.page === 'settings') {
         const result = await api('settings');
         if (current !== view || serial !== view.serial) return;
@@ -1616,13 +2116,25 @@ function startWorkbench() {
   }
 
   function navigate() {
-    const route = readRoute();
+    if (!authState.authenticated || !authState.user) {
+      showLoginGate('');
+      return;
+    }
+    let route = readRoute();
+    const isAdmin = authState.user.role === 'admin';
+    const targetPageKey = route.page === 'batch' ? 'captures' : route.page;
+    if (!isAdmin && pages[targetPageKey]?.adminOnly) {
+      notify('该页面仅限平台管理员访问，已为您跳转至数据总览。', true);
+      location.hash = '#overview';
+      route = { page: 'overview' };
+    }
     if (route.start && route.page === 'overview') {
       prefs.selectedStart = route.start;
       prefs.hmEndDate = localDate(route.start);
     }
     current = {
       ...route,
+      user: authState.user,
       explicitDay: Boolean(route.day),
       day: route.day || localDate(),
       routeStart: route.page === 'overview' ? route.start : null,
@@ -1643,6 +2155,9 @@ function startWorkbench() {
       pushStatus: '',
       defQuery: '',
       defGroup: '',
+      defScope: '',
+      defDraft: emptyDefDraft(),
+      userDraft: emptyUserDraft(),
       expandedRules: new Set(),
       selectedRunId: null,
       denoisePage: 0,
@@ -1706,6 +2221,31 @@ function startWorkbench() {
     }
   }
 
+  function syncDefDraftFromDom(view) {
+    if (!view || view.page !== 'definitions') return;
+    const d = view.defDraft || emptyDefDraft();
+    const val = (sel) => main.querySelector(sel)?.value ?? '';
+    if (main.querySelector('#def-in-id')) {
+      d.id = val('#def-in-id').trim();
+      d.label = val('#def-in-label').trim();
+      d.scope = val('#def-in-scope') || 'custom';
+      d.enabled = val('#def-in-enabled') !== '0';
+      d.description = val('#def-in-desc').trim();
+      d.owner = val('#def-in-owner').trim();
+      d.group = val('#def-in-group').trim();
+      d.sourceTags = val('#def-in-source-tags').trim();
+      d.clues = val('#def-in-clues').trim();
+      d.hit = val('#def-in-hit').trim();
+      d.exclude = val('#def-in-exclude').trim();
+      d.evidence = val('#def-in-evidence').trim();
+      const boxes = [...main.querySelectorAll('input[name="def-visible-to"]')];
+      if (boxes.length) {
+        d.visibleTo = boxes.filter((b) => b.checked).map((b) => b.value);
+      }
+    }
+    view.defDraft = d;
+  }
+
   main.addEventListener('input', (event) => {
     const input = event.target;
     if (input.id === 'batch-search') {
@@ -1720,6 +2260,7 @@ function startWorkbench() {
     }
     if (input.id === 'def-search') {
       if (!current || current.page !== 'definitions' || !current.data) return;
+      syncDefDraftFromDom(current);
       current.defQuery = input.value;
       main.innerHTML = definitionsView(current);
       const el = main.querySelector('#def-search');
@@ -1744,37 +2285,116 @@ function startWorkbench() {
 
   main.addEventListener('submit', async (event) => {
     const form = event.target;
-    if (form.id !== 'wb-denoise-form') return;
-    event.preventDefault();
     if (!current || current.loading || current.submitting) return;
     const view = current;
-    const query = (view.draftDenoiseQuery || main.querySelector('#denoise-input-query')?.value || '').trim();
-    const matchField = view.draftDenoiseField || main.querySelector('#denoise-input-field')?.value || 'all';
-    const note = (view.draftDenoiseNote || main.querySelector('#denoise-input-note')?.value || '').trim();
-    if (!query) return;
-    view.submitting = true;
-    try {
-      const result = await api('denoise', null, { action: 'create', query, matchField, note });
-      if (current !== view) return;
-      view.data = result;
-      view.draftDenoiseQuery = '';
-      view.draftDenoiseNote = '';
-      if (result.lastRun) {
-        view.expandedRules.add(result.lastRun.ruleId);
-        view.selectedRunId = result.lastRun.runId;
-        view.denoisePage = 0;
-        notify(`去噪标准「${query}」已执行，本次标记 ${count(result.lastRun.matchedCount)} 条噪声数据`);
+
+    if (form.id === 'wb-denoise-form') {
+      event.preventDefault();
+      const query = (view.draftDenoiseQuery || main.querySelector('#denoise-input-query')?.value || '').trim();
+      const matchField = view.draftDenoiseField || main.querySelector('#denoise-input-field')?.value || 'all';
+      const note = (view.draftDenoiseNote || main.querySelector('#denoise-input-note')?.value || '').trim();
+      if (!query) return;
+      view.submitting = true;
+      try {
+        const result = await api('denoise', null, { action: 'create', query, matchField, note });
+        if (current !== view) return;
+        view.data = result;
+        view.draftDenoiseQuery = '';
+        view.draftDenoiseNote = '';
+        if (result.lastRun) {
+          view.expandedRules.add(result.lastRun.ruleId);
+          view.selectedRunId = result.lastRun.runId;
+          view.denoisePage = 0;
+          notify(`去噪标准「${query}」已执行，本次标记 ${count(result.lastRun.matchedCount)} 条噪声数据`);
+        }
+        await refresh(view, { batchOnly: true });
+      } catch (error) {
+        if (current === view) notify(error.message, true);
+      } finally {
+        view.submitting = false;
       }
-      await refresh(view, { batchOnly: true });
-    } catch (error) {
-      if (current === view) notify(error.message, true);
-    } finally {
-      view.submitting = false;
+      return;
+    }
+
+    if (form.id === 'wb-user-form') {
+      event.preventDefault();
+      const employeeId = (main.querySelector('#user-in-emp')?.value || '').trim();
+      const name = (main.querySelector('#user-in-name')?.value || '').trim();
+      const passcode = main.querySelector('#user-in-passcode')?.value || '';
+      const role = main.querySelector('#user-in-role')?.value || 'user';
+      const note = (main.querySelector('#user-in-note')?.value || '').trim();
+      const editing = Boolean(view.userDraft?.editing);
+      view.submitting = true;
+      try {
+        const payload = {
+          action: editing ? 'update' : 'create',
+          employeeId,
+          name,
+          role,
+          note,
+          active: view.userDraft?.active !== false,
+        };
+        if (passcode.trim()) payload.passcode = passcode;
+        const result = await api('users', null, payload);
+        if (current !== view) return;
+        view.data = result;
+        view.userDraft = emptyUserDraft();
+        main.innerHTML = usersView(view);
+        notify(editing ? `已更新账号「${employeeId}」` : `已录入新账号「${employeeId}」`);
+      } catch (error) {
+        if (current === view) notify(error.message, true);
+      } finally {
+        view.submitting = false;
+      }
+      return;
+    }
+
+    if (form.id === 'wb-def-form') {
+      event.preventDefault();
+      syncDefDraftFromDom(view);
+      const d = view.defDraft;
+      const common = {};
+      if (d.hit) common['命中'] = d.hit;
+      if (d.exclude) common['排除'] = d.exclude;
+      if (d.evidence) common['硬证据'] = d.evidence;
+      view.submitting = true;
+      try {
+        const result = await api('definitions', null, {
+          action: 'save',
+          id: d.id,
+          label: d.label,
+          scope: d.scope,
+          enabled: d.enabled,
+          description: d.description,
+          owner: d.owner,
+          group: d.group,
+          source_tags: d.sourceTags,
+          clues: d.clues,
+          common,
+          visibleTo: d.scope === 'custom' ? d.visibleTo : [],
+        });
+        if (current !== view) return;
+        view.data = result;
+        const wasEdit = d.editing;
+        view.defDraft = emptyDefDraft();
+        main.innerHTML = definitionsView(view);
+        notify(wasEdit ? `已更新问题定义「${d.label}」` : `已保存标准化问题定义「${d.label}」并加入统一处理池`);
+      } catch (error) {
+        if (current === view) notify(error.message, true);
+      } finally {
+        view.submitting = false;
+      }
     }
   });
 
   main.addEventListener('change', (event) => {
     const input = event.target;
+    if (input.id === 'def-in-scope' && current?.page === 'definitions') {
+      syncDefDraftFromDom(current);
+      current.defDraft.scope = input.value;
+      main.innerHTML = definitionsView(current);
+      return;
+    }
     if (input.id === 'denoise-input-field') {
       current.draftDenoiseField = input.value;
     }
@@ -1931,14 +2551,173 @@ function startWorkbench() {
       view.offset = 0;
       void refresh(view);
     }
+    if (action === 'def-scope') {
+      syncDefDraftFromDom(view);
+      view.defScope = button.dataset.scope || '';
+      main.innerHTML = definitionsView(view);
+    }
     if (action === 'def-group') {
+      syncDefDraftFromDom(view);
       view.defGroup = button.dataset.group || '';
       main.innerHTML = definitionsView(view);
     }
     if (action === 'clear-def-search') {
+      syncDefDraftFromDom(view);
       view.defQuery = '';
       main.innerHTML = definitionsView(view);
       main.querySelector('#def-search')?.focus();
+    }
+    if (action === 'edit-def') {
+      const ruleId = button.dataset.id;
+      const rule = (view.data?.rules || []).find((r) => r.id === ruleId);
+      if (rule) {
+        view.defDraft = {
+          editing: true,
+          id: rule.id,
+          label: rule.label || '',
+          scope: rule.scope || 'common',
+          owner: rule.owner || '',
+          group: rule.group || '',
+          description: rule.description || '',
+          sourceTags: (rule.source_tags || []).join(', '),
+          clues: (rule.clues || []).join(', '),
+          hit: rule.common?.['命中'] || '',
+          exclude: rule.common?.['排除'] || '',
+          evidence: rule.common?.['硬证据'] || '',
+          visibleTo: [...(rule.visibleTo || [])],
+          enabled: rule.enabled !== false,
+        };
+        main.innerHTML = definitionsView(view);
+        main.querySelector('#def-in-label')?.focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+    if (action === 'cancel-def-edit') {
+      view.defDraft = emptyDefDraft();
+      main.innerHTML = definitionsView(view);
+    }
+    if (action === 'delete-def') {
+      const ruleId = button.dataset.id;
+      const label = button.dataset.label || ruleId;
+      view.submitting = true;
+      button.disabled = true;
+      api('definitions', null, { action: 'delete', id: ruleId }).then((res) => {
+        if (current !== view) return;
+        view.data = res;
+        if (view.defDraft?.id === ruleId) view.defDraft = emptyDefDraft();
+        main.innerHTML = definitionsView(view);
+        notify(`已删除自定义问题定义「${label}」`);
+      }).catch((err) => {
+        if (current === view) notify(err.message, true);
+      }).finally(() => {
+        view.submitting = false;
+      });
+    }
+    if (action === 'import-defs') {
+      const raw = (main.querySelector('#def-import-json')?.value || '').trim();
+      if (!raw) {
+        notify('请输入要导入的问题定义 JSON。', true);
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        notify('JSON 格式不正确，请检查语法。', true);
+        return;
+      }
+      const rules = Array.isArray(parsed) ? parsed : parsed.rules;
+      if (!Array.isArray(rules) || !rules.length) {
+        notify('JSON 需为规则数组或包含 rules 数组的对象。', true);
+        return;
+      }
+      view.submitting = true;
+      button.disabled = true;
+      api('definitions', null, { action: 'import', rules }).then((res) => {
+        if (current !== view) return;
+        view.data = res;
+        main.innerHTML = definitionsView(view);
+        notify(`已批量导入 ${count(res.imported ?? rules.length)} 条标准化问题定义`);
+      }).catch((err) => {
+        if (current === view) notify(err.message, true);
+      }).finally(() => {
+        view.submitting = false;
+      });
+    }
+    if (action === 'edit-user') {
+      const emp = button.dataset.emp;
+      const userObj = (view.data?.users || []).find((u) => u.employeeId === emp);
+      if (userObj) {
+        view.userDraft = {
+          editing: true,
+          employeeId: userObj.employeeId,
+          name: userObj.name || '',
+          role: userObj.role || 'user',
+          passcode: '',
+          note: userObj.note || '',
+          active: userObj.active !== false,
+        };
+        main.innerHTML = usersView(view);
+        main.querySelector('#user-in-name')?.focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+    if (action === 'cancel-user-edit') {
+      view.userDraft = emptyUserDraft();
+      main.innerHTML = usersView(view);
+    }
+    if (action === 'toggle-user-active') {
+      const emp = button.dataset.emp;
+      view.submitting = true;
+      button.disabled = true;
+      api('users', null, { action: 'toggle_active', employeeId: emp }).then((res) => {
+        if (current !== view) return;
+        view.data = res;
+        main.innerHTML = usersView(view);
+        notify(`已切换工号「${emp}」的启停状态`);
+      }).catch((err) => {
+        if (current === view) notify(err.message, true);
+      }).finally(() => {
+        view.submitting = false;
+      });
+    }
+    if (action === 'delete-user') {
+      const emp = button.dataset.emp;
+      view.submitting = true;
+      button.disabled = true;
+      api('users', null, { action: 'delete', employeeId: emp }).then((res) => {
+        if (current !== view) return;
+        view.data = res;
+        if (view.userDraft?.employeeId === emp) view.userDraft = emptyUserDraft();
+        main.innerHTML = usersView(view);
+        notify(`已删除工号「${emp}」及其专属可见授权`);
+      }).catch((err) => {
+        if (current === view) notify(err.message, true);
+      }).finally(() => {
+        view.submitting = false;
+      });
+    }
+    if (action === 'import-users') {
+      const raw = main.querySelector('#user-import-text')?.value || '';
+      let items;
+      try {
+        items = parseUsersImportText(raw);
+      } catch (err) {
+        notify(err.message, true);
+        return;
+      }
+      view.submitting = true;
+      button.disabled = true;
+      api('users', null, { action: 'import', users: items }).then((res) => {
+        if (current !== view) return;
+        view.data = res;
+        main.innerHTML = usersView(view);
+        notify(`已批量导入 ${count(res.imported ?? items.length)} 个账号`);
+      }).catch((err) => {
+        if (current === view) notify(err.message, true);
+      }).finally(() => {
+        view.submitting = false;
+      });
     }
     if (action === 'fill-denoise-preset') {
       view.draftDenoiseQuery = button.dataset.query || '';
@@ -2074,8 +2853,33 @@ function startWorkbench() {
   });
 
   window.addEventListener('hashchange', navigate);
-  navigate();
+
+  authApi('me').then((session) => {
+    authState = {
+      authenticated: Boolean(session.authenticated),
+      user: session.user || null,
+      demo: Boolean(session.demo),
+    };
+    if (authState.authenticated && authState.user) {
+      authGate.hidden = true;
+      appShell.hidden = false;
+      navigate();
+    } else {
+      showLoginGate('');
+    }
+  }).catch((error) => {
+    showLoginGate(error.message || '无法连接服务端进行身份验证。');
+  });
 }
 
-if (/^\/legacy\/?$/.test(location.pathname)) await import('./app.mjs');
-else startWorkbench();
+if (/^\/legacy\/?$/.test(location.pathname)) {
+  const me = await authApi('me').catch(() => ({ authenticated: false }));
+  if (!me.authenticated || me.user?.role !== 'admin') {
+    location.href = '/';
+  } else {
+    document.getElementById('app-shell')?.removeAttribute('hidden');
+    await import('./app.mjs');
+  }
+} else {
+  startWorkbench();
+}

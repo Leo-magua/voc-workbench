@@ -3,11 +3,36 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 const scopes = new Set(['all', 'attention', 'results', 'pending', 'skipped']);
+const SESSION_COOKIE = 'voc_session';
+const SESSION_MAX_AGE = 7 * 86400;
+
+function parseCookies(header) {
+  const map = {};
+  if (!header || typeof header !== 'string') return map;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    try {
+      map[key] = decodeURIComponent(val);
+    } catch {
+      map[key] = val;
+    }
+  }
+  return map;
+}
+
+function sessionCookieHeader(token, maxAge = SESSION_MAX_AGE) {
+  const value = token ? encodeURIComponent(token) : '';
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+}
 
 export function createPcBridge({ root, send, readInput, InputError }) {
   const python = process.env.PC_VOC_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
   const workers = { collect: { running: false }, process: { running: false } };
   let ready;
+  let initMeta = { demo: (process.env.PC_VOC_MODE || 'demo') === 'demo' };
 
   async function command(args, input) {
     try {
@@ -38,6 +63,14 @@ export function createPcBridge({ root, send, readInput, InputError }) {
     }
   }
 
+  async function ensureReady() {
+    ready ??= command(['init']).then((meta) => {
+      initMeta = meta || initMeta;
+      return meta;
+    }).catch((error) => { ready = null; throw error; });
+    await ready;
+  }
+
   function startWorker(kind, args) {
     if (workers[kind].running) throw new InputError('已有这个类型的后台任务在运行。', 409);
     workers[kind] = { running: true, started: Date.now() };
@@ -63,29 +96,110 @@ export function createPcBridge({ root, send, readInput, InputError }) {
     return date.toISOString();
   }
 
+  async function currentSession(request) {
+    await ensureReady();
+    const cookies = parseCookies(request.headers.cookie);
+    const token = cookies[SESSION_COOKIE] || '';
+    if (!token) return { authenticated: false, user: null, token: '' };
+    const result = await command(['auth', 'session'], { token });
+    return { ...result, token };
+  }
+
+  async function requireAuth(request, { adminOnly = false } = {}) {
+    const session = await currentSession(request);
+    if (!session.authenticated || !session.user) {
+      const error = new InputError('请先使用工号和口令登录。', 401);
+      error.code = 'UNAUTHORIZED';
+      throw error;
+    }
+    if (adminOnly && session.user.role !== 'admin') {
+      const error = new InputError('该功能仅限平台管理员访问。', 403);
+      error.code = 'FORBIDDEN';
+      throw error;
+    }
+    return session.user;
+  }
+
+  async function authRoute(request, response, url) {
+    const name = url.pathname.slice('/api/auth/'.length);
+    if (request.method === 'GET' && name === 'me') {
+      const session = await currentSession(request);
+      send(response, 200, {
+        authenticated: Boolean(session.authenticated),
+        user: session.user || null,
+        demo: Boolean(initMeta.demo),
+      });
+      return;
+    }
+    if (request.method === 'POST' && name === 'login') {
+      await ensureReady();
+      const input = await readInput(request);
+      const result = await command(['auth', 'login'], input);
+      send(
+        response,
+        200,
+        { authenticated: true, user: result.user, demo: Boolean(initMeta.demo) },
+        'application/json; charset=utf-8',
+        { 'Set-Cookie': sessionCookieHeader(result.token) },
+      );
+      return;
+    }
+    if (request.method === 'POST' && name === 'logout') {
+      await ensureReady();
+      const cookies = parseCookies(request.headers.cookie);
+      const token = cookies[SESSION_COOKIE] || '';
+      if (token) await command(['auth', 'logout'], { token });
+      send(
+        response,
+        200,
+        { authenticated: false, user: null },
+        'application/json; charset=utf-8',
+        { 'Set-Cookie': sessionCookieHeader('', 0) },
+      );
+      return;
+    }
+    throw new InputError('未知的认证接口。', 404);
+  }
+
   async function workbench(request, response, url) {
     const name = url.pathname.slice('/api/workbench/'.length);
+    const adminPostNames = new Set(['requests', 'denoise', 'settings', 'users', 'definitions']);
+    const adminGetNames = new Set(['day', 'denoise', 'denoise/cases', 'settings', 'users']);
+
     if (request.method === 'POST') {
+      if (!adminPostNames.has(name)) throw new InputError('未知的工作台操作。', 404);
+      const user = await requireAuth(request, { adminOnly: true });
+      const baseArgs = ['workbench', '--viewer=' + user.employeeId];
       if (name === 'requests') {
-        const result = await command(['workbench', 'request'], await readInput(request));
+        const result = await command([...baseArgs, 'request'], await readInput(request));
         send(response, 202, result);
         return;
       }
       if (name === 'denoise') {
-        const result = await command(['workbench', 'denoise-mutate'], await readInput(request));
+        const result = await command([...baseArgs, 'denoise-mutate'], await readInput(request));
         send(response, 200, result);
         return;
       }
       if (name === 'settings') {
-        const result = await command(['workbench', 'settings-mutate'], await readInput(request));
+        const result = await command([...baseArgs, 'settings-mutate'], await readInput(request));
         send(response, 200, result);
         return;
       }
-      throw new InputError('未知的工作台操作。', 404);
+      if (name === 'users') {
+        const result = await command([...baseArgs, 'users-mutate'], await readInput(request));
+        send(response, 200, result);
+        return;
+      }
+      if (name === 'definitions') {
+        const result = await command([...baseArgs, 'definitions-mutate'], await readInput(request));
+        send(response, 200, result);
+        return;
+      }
     }
     if (request.method !== 'GET') throw new InputError('未知的工作台操作。', 404);
+    const user = await requireAuth(request, { adminOnly: adminGetNames.has(name) });
     const get = (key) => url.searchParams.get(key);
-    const args = ['workbench'];
+    const args = ['workbench', '--viewer=' + user.employeeId];
     if (name === 'heatmap') {
       args.push('heatmap');
       const date = get('date') || '';
@@ -106,6 +220,8 @@ export function createPcBridge({ root, send, readInput, InputError }) {
       const status = get('status') || '';
       args.push('pushes', '--kind=' + kind, '--status=' + status);
       args.push('--page', integer(get('page'), '页码', 0));
+    } else if (name === 'users') {
+      args.push('users');
     } else if (name === 'denoise') {
       args.push('denoise');
     } else if (name === 'denoise/cases') {
@@ -127,10 +243,11 @@ export function createPcBridge({ root, send, readInput, InputError }) {
     send(response, 200, await command(args));
   }
 
-  return async function route(request, response, url) {
-    ready ??= command(['init']).catch((error) => { ready = null; throw error; });
-    await ready;
+  async function route(request, response, url) {
+    await ensureReady();
+    if (url.pathname.startsWith('/api/auth/')) return authRoute(request, response, url);
     if (url.pathname.startsWith('/api/workbench/')) return workbench(request, response, url);
+    await requireAuth(request, { adminOnly: true });
     const name = url.pathname.slice('/api/pc/'.length);
     const get = (key) => url.searchParams.get(key);
     if (request.method === 'GET') {
@@ -168,5 +285,8 @@ export function createPcBridge({ root, send, readInput, InputError }) {
     }
     startWorker(name, args);
     send(response, 202, { started: true });
-  };
+  }
+
+  route.requireAuth = requireAuth;
+  return route;
 }

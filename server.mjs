@@ -50,8 +50,8 @@ const mutations = new Map([
   ['/api/publish', publishDraft],
 ]);
 
-function send(response, status, body, type = 'application/json; charset=utf-8') {
-  response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+function send(response, status, body, type = 'application/json; charset=utf-8', extraHeaders = {}) {
+  response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extraHeaders });
   response.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 }
 
@@ -63,7 +63,7 @@ async function readInput(request) {
   let bytes = 0;
   for await (const chunk of request) {
     bytes += chunk.length;
-    if (bytes > 128 * 1024) throw new InputError('请求体过大。', 413);
+    if (bytes > 512 * 1024) throw new InputError('请求体过大。', 413);
     chunks.push(chunk);
   }
   try {
@@ -81,19 +81,22 @@ const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://localhost');
     const path = url.pathname;
-    if (path.startsWith('/api/pc/') || path.startsWith('/api/workbench/')) {
+    if (path.startsWith('/api/auth/') || path.startsWith('/api/pc/') || path.startsWith('/api/workbench/')) {
       await pcRoute(request, response, url);
     } else if (request.method === 'GET' && assets.has(path)) {
       const [file, type] = assets.get(path);
       send(response, 200, readFileSync(resolve(root, 'public', file)), type);
     } else if (request.method === 'GET' && path === '/api/state') {
+      await pcRoute.requireAuth(request, { adminOnly: true });
       state ??= loadState();
       send(response, 200, snapshot(state));
     } else if (request.method === 'POST' && path === '/api/compare') {
+      await pcRoute.requireAuth(request, { adminOnly: true });
       state ??= loadState();
       const input = await readInput(request);
       send(response, 200, compareDraft(state, input));
     } else if (request.method === 'POST' && mutations.has(path)) {
+      await pcRoute.requireAuth(request, { adminOnly: true });
       state ??= loadState();
       const input = await readInput(request);
       state = persist(mutations.get(path)(state, input));
@@ -104,7 +107,9 @@ const server = createServer(async (request, response) => {
   } catch (error) {
     if (!(error instanceof InputError)) console.error(error);
     if (!response.headersSent) {
-      send(response, error.status ?? 500, { error: error.status ? error.message : '本地服务处理失败。' });
+      const payload = { error: error.status ? error.message : '本地服务处理失败。' };
+      if (error.code) payload.code = error.code;
+      send(response, error.status ?? 500, payload);
     }
   }
 });

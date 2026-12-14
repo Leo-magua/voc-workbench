@@ -93,6 +93,54 @@ CREATE TABLE IF NOT EXISTS workbench_noise_marks (
 );
 CREATE INDEX IF NOT EXISTS workbench_noise_marks_case ON workbench_noise_marks(case_id);
 CREATE INDEX IF NOT EXISTS workbench_noise_marks_rule ON workbench_noise_marks(rule_id, case_id);
+CREATE TABLE IF NOT EXISTS workbench_users (
+  employee_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('admin','user')),
+  passcode_hash TEXT NOT NULL,
+  passcode_salt TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workbench_sessions (
+  token_hash TEXT PRIMARY KEY,
+  employee_id TEXT NOT NULL REFERENCES workbench_users(employee_id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS workbench_sessions_emp ON workbench_sessions(employee_id);
+CREATE TABLE IF NOT EXISTS workbench_definitions (
+  id TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  description TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'common' CHECK(scope IN ('common','custom')),
+  owner TEXT NOT NULL DEFAULT '',
+  group_name TEXT NOT NULL DEFAULT '',
+  source_tags TEXT NOT NULL DEFAULT '[]',
+  clues TEXT NOT NULL DEFAULT '[]',
+  common_json TEXT NOT NULL DEFAULT '{}',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  origin TEXT NOT NULL DEFAULT 'manual' CHECK(origin IN ('base','manual','import')),
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workbench_definition_access (
+  rule_id TEXT NOT NULL REFERENCES workbench_definitions(id) ON DELETE CASCADE,
+  employee_id TEXT NOT NULL REFERENCES workbench_users(employee_id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY(rule_id, employee_id)
+);
+CREATE INDEX IF NOT EXISTS workbench_def_access_emp ON workbench_definition_access(employee_id, rule_id);
+CREATE TABLE IF NOT EXISTS workbench_push_targets (
+  push_id TEXT NOT NULL REFERENCES workbench_push_log(id) ON DELETE CASCADE,
+  employee_id TEXT NOT NULL REFERENCES workbench_users(employee_id) ON DELETE CASCADE,
+  PRIMARY KEY(push_id, employee_id)
+);
+CREATE INDEX IF NOT EXISTS workbench_push_targets_emp ON workbench_push_targets(employee_id, push_id);
 """
 
 
@@ -259,11 +307,12 @@ def plan_discovery(db, start, config):
 
 
 def advance_plans(db, only_start=None):
+    from .auth import load_effective_definitions
     constraints = ' AND start=?' if only_start is not None else ''
     params = (only_start,) if only_start is not None else ()
     for row in db.execute("SELECT start FROM windows WHERE coverage='covered' AND indexed_at IS NULL" +
                           constraints, params).fetchall():
-        plan_verification(db, row['start'], load_definitions())
+        plan_verification(db, row['start'], load_effective_definitions(db))
     for row in db.execute("""
         SELECT start,definitions FROM windows WHERE indexed_at IS NOT NULL AND discovery_at IS NULL
         AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.start=windows.start AND stage='verify' AND status!='done')

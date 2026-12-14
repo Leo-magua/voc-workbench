@@ -100,9 +100,12 @@ def process(db, engine, demo, max_jobs=0, only_start=None, retry=False):
 
 
 def initialize(db, demo):
+    from .auth import ensure_default_accounts, seed_demo_custom_definitions
     register(db, demo)
+    ensure_default_accounts(db, demo=demo)
     if not demo or get_meta(db, 'seeded'):
         return
+    seed_demo_custom_definitions(db)
     for slot in (0, 1, 3, 5):
         result = collect_window(db, DEMO_START + slot * SLOT, True)
         if result['error']:
@@ -126,7 +129,14 @@ def initialize(db, demo):
                 ('push-demo-02', 'quarter_hour', DEMO_START + SLOT, DEMO_START + 2 * SLOT, DEMO_START + 2 * SLOT + 55, 'failed'),
                 ('push-demo-03', 'quarter_hour', DEMO_START + 3 * SLOT, DEMO_START + 4 * SLOT, DEMO_START + 4 * SLOT + 31, 'success'),
                 ('push-demo-week-01', 'weekly', DEMO_START - 6 * 86400, DEMO_START + 86400, DEMO_START + 4 * SLOT + 120, 'success'),
+                ('push-demo-e1001', 'quarter_hour', DEMO_START, DEMO_START + SLOT, DEMO_START + SLOT + 48, 'success'),
+                ('push-demo-e1002', 'quarter_hour', DEMO_START, DEMO_START + SLOT, DEMO_START + SLOT + 51, 'success'),
             ])
+            users = {r['employee_id'] for r in db.execute('SELECT employee_id FROM workbench_users').fetchall()}
+            if 'E1001' in users:
+                db.execute('INSERT OR IGNORE INTO workbench_push_targets VALUES (?,?)', ('push-demo-e1001', 'E1001'))
+            if 'E1002' in users:
+                db.execute('INSERT OR IGNORE INTO workbench_push_targets VALUES (?,?)', ('push-demo-e1002', 'E1002'))
         if db.execute('SELECT count(*) FROM workbench_denoise_rules').fetchone()[0] == 0:
             from .workbench import execute_denoise_rule_in_tx
             demo_rules = [

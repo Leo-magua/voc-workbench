@@ -2,6 +2,7 @@ import json
 import time
 from datetime import date, datetime, timedelta, timezone
 
+from .auth import load_effective_definitions, visible_rule_ids
 from .source import DEMO_END, SLOT, json_text
 from .store import get_meta, load_definitions, put_meta, transaction, window
 
@@ -77,8 +78,26 @@ def capture_day(db, day):
     }
 
 
-def heatmap(db, end_date=None, days=7, denoise_mode=None):
+def _visible_label_sql(allowed_ids):
+    """Build SQL predicate and params matching cases that have at least one label visible to viewer."""
+    if allowed_ids is None:
+        return "labels!='[]'", ()
+    if not allowed_ids:
+        return '0', ()
+    allowed_json = json_text(sorted(allowed_ids))
+    predicate = (
+        "(labels!='[]' AND EXISTS ("
+        "SELECT 1 FROM json_each(cases.labels) AS jl "
+        "WHERE json_extract(jl.value, '$.id') IN (SELECT value FROM json_each(?))"
+        "))"
+    )
+    return predicate, (allowed_json,)
+
+
+def heatmap(db, end_date=None, days=7, denoise_mode=None, viewer=None):
     mode = denoise_mode if denoise_mode in ('denoised', 'raw') else get_denoise_mode(db)
+    allowed_ids = visible_rule_ids(db, viewer)
+    label_pred, label_params = _visible_label_sql(allowed_ids)
     origin, closed, latest = collection_bounds(db)
     latest_iso = datetime.fromtimestamp(latest, ZONE).date().isoformat() if latest is not None else None
     earliest_iso = datetime.fromtimestamp(origin, ZONE).date().isoformat() if origin is not None else None
@@ -100,16 +119,16 @@ def heatmap(db, end_date=None, days=7, denoise_mode=None):
     by_start = {row['start']: dict(row) for row in records}
     case_agg = {
         row['start']: dict(row)
-        for row in db.execute('''
+        for row in db.execute(f'''
             SELECT start,
                    count(*) AS total_cases,
                    sum(CASE WHEN noise=1 THEN 1 ELSE 0 END) AS noise_cases,
-                   sum(CASE WHEN labels!='[]' THEN 1 ELSE 0 END) AS raw_labeled,
-                   sum(CASE WHEN noise=0 AND labels!='[]' THEN 1 ELSE 0 END) AS clean_labeled
+                   sum(CASE WHEN {label_pred} THEN 1 ELSE 0 END) AS raw_labeled,
+                   sum(CASE WHEN noise=0 AND {label_pred} THEN 1 ELSE 0 END) AS clean_labeled
             FROM cases
             WHERE start>=? AND start<?
             GROUP BY start
-        ''', (range_start, range_end)).fetchall()
+        ''', (*label_params, *label_params, range_start, range_end)).fetchall()
     }
     requested = dict(db.execute('''
         SELECT r.start, r.status FROM workbench_requests r
@@ -176,8 +195,12 @@ def heatmap(db, end_date=None, days=7, denoise_mode=None):
     raw_total_cases = db.execute('SELECT count(*) FROM cases').fetchone()[0]
     noise_total_cases = db.execute('SELECT count(*) FROM cases WHERE noise=1').fetchone()[0]
     clean_total_cases = max(0, raw_total_cases - noise_total_cases)
-    raw_labeled_cases = db.execute("SELECT count(*) FROM cases WHERE labels!='[]'").fetchone()[0]
-    clean_labeled_cases = db.execute("SELECT count(*) FROM cases WHERE noise=0 AND labels!='[]'").fetchone()[0]
+    raw_labeled_cases = db.execute(
+        f'SELECT count(*) FROM cases WHERE {label_pred}', label_params
+    ).fetchone()[0]
+    clean_labeled_cases = db.execute(
+        f'SELECT count(*) FROM cases WHERE noise=0 AND {label_pred}', label_params
+    ).fetchone()[0]
     rules_count = db.execute('SELECT count(*) FROM workbench_denoise_rules').fetchone()[0]
 
     total_expected = max(0, (closed - origin) // SLOT) if origin is not None and closed is not None and closed > origin else 0
@@ -188,9 +211,18 @@ def heatmap(db, end_date=None, days=7, denoise_mode=None):
     queued_requests = db.execute(
         "SELECT count(*) FROM workbench_requests WHERE status IN ('queued','running')"
     ).fetchone()[0]
-    push_counts = dict(db.execute(
-        'SELECT status, count(*) FROM workbench_push_log GROUP BY status'
-    ).fetchall())
+    if viewer and viewer.get('role') != 'admin':
+        push_counts = dict(db.execute(
+            '''SELECT status, count(*) FROM workbench_push_log p
+               WHERE NOT EXISTS (SELECT 1 FROM workbench_push_targets t WHERE t.push_id = p.id)
+                  OR EXISTS (SELECT 1 FROM workbench_push_targets t WHERE t.push_id = p.id AND t.employee_id = ?)
+               GROUP BY status''',
+            (viewer['employee_id'],),
+        ).fetchall())
+    else:
+        push_counts = dict(db.execute(
+            'SELECT status, count(*) FROM workbench_push_log GROUP BY status'
+        ).fetchall())
 
     return {
         'endDate': anchor.isoformat(),
@@ -220,15 +252,40 @@ def heatmap(db, end_date=None, days=7, denoise_mode=None):
     }
 
 
-def batch_index(db, stored, include_noise=True):
-    definitions = json.loads(stored['definitions']) if stored['definitions'] else load_definitions()
-    names = {rule['id']: rule['label'] for rule in definitions['rules']}
+def batch_index(db, stored, include_noise=True, viewer=None):
+    effective = load_effective_definitions(db, include_disabled=True)
+    stored_defs = json.loads(stored['definitions']) if stored['definitions'] else None
+    names = {}
+    scopes = {}
+    if stored_defs:
+        for rule in stored_defs.get('rules', []):
+            names[rule['id']] = rule['label']
+            scopes[rule['id']] = rule.get('scope', 'common')
+    for rule in effective['rules']:
+        names[rule['id']] = rule['label']
+        scopes[rule['id']] = rule.get('scope', 'common')
+
+    allowed_ids = visible_rule_ids(db, viewer)
     entries = []
     clause = '' if include_noise else ' AND noise=0'
     for row in db.execute(f'SELECT id,tags,labels,noise FROM cases WHERE start=?{clause} ORDER BY id', (stored['start'],)):
         tags = json.loads(row['tags'])
-        labels = [label.get('name') or names.get(label['id'], label['id']) for label in json.loads(row['labels'])]
-        entries.append({'id': row['id'], 'tags': tags, 'labels': labels, 'noise': bool(row['noise'])})
+        raw_labels = json.loads(row['labels'])
+        if allowed_ids is not None:
+            raw_labels = [lb for lb in raw_labels if lb.get('id') in allowed_ids]
+        labels = [label.get('name') or names.get(label['id'], label['id']) for label in raw_labels]
+        label_meta = [
+            {
+                'id': label['id'],
+                'name': label.get('name') or names.get(label['id'], label['id']),
+                'scope': scopes.get(label['id'], 'common'),
+            }
+            for label in raw_labels
+        ]
+        entries.append({
+            'id': row['id'], 'tags': tags, 'labels': labels,
+            'labelMeta': label_meta, 'noise': bool(row['noise']),
+        })
     return entries
 
 
@@ -302,12 +359,12 @@ def record_details(db, rows):
     } for row in rows]
 
 
-def capture_batch(db, start, tag='', page=0, query='', status='', denoise_mode=None):
+def capture_batch(db, start, tag='', page=0, query='', status='', denoise_mode=None, viewer=None):
     stored = window(db, start)
     if not stored:
         raise ValueError('这个窗口还没有抓取记录。')
     mode = denoise_mode if denoise_mode in ('denoised', 'raw') else get_denoise_mode(db)
-    all_entries = batch_index(db, stored, include_noise=True)
+    all_entries = batch_index(db, stored, include_noise=True, viewer=viewer)
     raw_count = len(all_entries)
     noise_count = sum(1 for row in all_entries if row.get('noise'))
     entries = [row for row in all_entries if not row.get('noise')] if mode == 'denoised' else all_entries
@@ -344,8 +401,18 @@ def capture_batch(db, start, tag='', page=0, query='', status='', denoise_mode=N
     }
 
 
-def push_log(db, page=0, kind='', status=''):
-    clauses, params = [], []
+def push_log(db, page=0, kind='', status='', viewer=None):
+    is_restricted = bool(viewer and viewer.get('role') != 'admin')
+    scope_clause = (
+        '(NOT EXISTS (SELECT 1 FROM workbench_push_targets t WHERE t.push_id = workbench_push_log.id)'
+        ' OR EXISTS (SELECT 1 FROM workbench_push_targets t WHERE t.push_id = workbench_push_log.id AND t.employee_id = ?))'
+    )
+    base_clauses, base_params = [], []
+    if is_restricted:
+        base_clauses.append(scope_clause)
+        base_params.append(viewer['employee_id'])
+
+    clauses, params = list(base_clauses), list(base_params)
     if kind in ('quarter_hour', 'weekly'):
         clauses.append('kind=?')
         params.append(kind)
@@ -353,16 +420,51 @@ def push_log(db, page=0, kind='', status=''):
         clauses.append('status=?')
         params.append(status)
     where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
+    base_where = (' WHERE ' + ' AND '.join(base_clauses)) if base_clauses else ''
     total = db.execute('SELECT count(*) FROM workbench_push_log' + where, params).fetchone()[0]
     page, offset = page_bounds(total, page)
     rows = db.execute(f'''
-        SELECT kind,period_start,period_end,written_at,status FROM workbench_push_log{where}
+        SELECT id,kind,period_start,period_end,written_at,status FROM workbench_push_log{where}
         ORDER BY written_at DESC,id DESC LIMIT ? OFFSET ?
-    ''', (*params, PAGE_SIZE, offset))
-    by_status = dict(db.execute('SELECT status, count(*) FROM workbench_push_log GROUP BY status').fetchall())
-    by_kind = dict(db.execute('SELECT kind, count(*) FROM workbench_push_log GROUP BY kind').fetchall())
+    ''', (*params, PAGE_SIZE, offset)).fetchall()
+
+    row_ids = [r['id'] for r in rows]
+    target_map = {}
+    if row_ids:
+        for t in db.execute(
+            '''SELECT t.push_id, t.employee_id, u.name
+               FROM workbench_push_targets t
+               LEFT JOIN workbench_users u ON u.employee_id = t.employee_id
+               WHERE t.push_id IN (SELECT value FROM json_each(?))
+               ORDER BY t.employee_id''',
+            (json_text(row_ids),),
+        ).fetchall():
+            target_map.setdefault(t['push_id'], []).append({
+                'employeeId': t['employee_id'],
+                'name': t['name'] or t['employee_id'],
+            })
+
+    out_rows = []
+    for row in rows:
+        item = dict(row)
+        targets = target_map.get(row['id'], [])
+        if is_restricted:
+            item['audience'] = 'personal' if targets else 'common'
+        else:
+            item['audience'] = 'personal' if targets else 'common'
+            item['targets'] = targets
+        out_rows.append(item)
+
+    by_status = dict(db.execute(
+        'SELECT status, count(*) FROM workbench_push_log' + base_where + ' GROUP BY status',
+        base_params,
+    ).fetchall())
+    by_kind = dict(db.execute(
+        'SELECT kind, count(*) FROM workbench_push_log' + base_where + ' GROUP BY kind',
+        base_params,
+    ).fetchall())
     return {
-        'rows': [dict(row) for row in rows],
+        'rows': out_rows,
         'total': total,
         'page': page,
         'pageSize': PAGE_SIZE,
@@ -376,16 +478,38 @@ def push_log(db, page=0, kind='', status=''):
     }
 
 
-def question_definitions():
-    config = load_definitions()
+def question_definitions(db=None, viewer=None):
+    is_admin = viewer is None or viewer.get('role') == 'admin'
+    config = load_effective_definitions(db, include_disabled=is_admin) if db is not None else load_definitions()
+    allowed_ids = visible_rule_ids(db, viewer, config) if (db is not None and not is_admin) else None
+    user_names = {}
+    users_list = []
+    if db is not None and is_admin:
+        for row in db.execute(
+            "SELECT employee_id, name, role, active FROM workbench_users ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END, employee_id"
+        ).fetchall():
+            user_names[row['employee_id']] = row['name'] or row['employee_id']
+            users_list.append({
+                'employeeId': row['employee_id'],
+                'name': row['name'] or row['employee_id'],
+                'role': row['role'],
+                'active': bool(row['active']),
+            })
+
     rules = []
     for rule in config['rules']:
+        if allowed_ids is not None and rule['id'] not in allowed_ids:
+            continue
+        scope = rule.get('scope', 'common')
         item = {
             'id': rule['id'],
             'label': rule['label'],
             'description': rule['description'],
             'source_tags': rule.get('source_tags', []),
             'clues': rule.get('clues', []),
+            'scope': scope,
+            'enabled': bool(rule.get('enabled', True)),
+            'origin': rule.get('origin', 'base'),
         }
         if 'owner' in rule:
             item['owner'] = rule['owner']
@@ -394,12 +518,24 @@ def question_definitions():
         common = rule.get('common') or config.get('common')
         if isinstance(common, dict) and common:
             item['common'] = common
+        if is_admin:
+            v_ids = list(rule.get('visible_to', [])) if scope == 'custom' else []
+            item['visibleTo'] = v_ids
+            item['visibleUsers'] = [
+                {'employeeId': emp, 'name': user_names.get(emp, emp)}
+                for emp in v_ids
+            ]
         rules.append(item)
-    return {
+
+    result = {
         'version': config.get('version', ''),
         'fingerprint': config.get('fingerprint', ''),
+        'canManage': bool(db is not None and is_admin),
         'rules': rules,
     }
+    if db is not None and is_admin:
+        result['users'] = users_list
+    return result
 
 
 def id_set(ids):

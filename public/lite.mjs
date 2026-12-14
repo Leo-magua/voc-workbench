@@ -5,6 +5,7 @@ const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '�
 const TAG_FOLD = 14;
 
 const view = {
+  user: null, demo: false,
   endDate: '', days: 7, gran: null, // gran: null 自动 | 'slot' | 'hour'
   heatmap: null, selected: null,
   tag: '', query: '', page: 0, data: null,
@@ -25,6 +26,15 @@ const dayStart = (iso) => Date.parse(iso + 'T00:00:00+08:00') / 1000;
 const weekday = (iso) => WEEKDAYS[new Date(iso + 'T12:00:00+08:00').getDay()];
 const shift = (iso, d) => new Date(Date.parse(iso + 'T12:00:00Z') + d * 864e5).toISOString().slice(0, 10);
 
+async function authApi(path, body) {
+  const res = await fetch('/api/auth/' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || '认证失败');
+  return json;
+}
+
 async function api(path, query, body) {
   const q = query ? Object.entries(query).filter(([, v]) => v !== '' && v != null) : [];
   const url = '/api/workbench/' + path + (q.length ? '?' + new URLSearchParams(q) : '');
@@ -32,6 +42,11 @@ async function api(path, query, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const json = await res.json();
+  if (res.status === 401) {
+    view.user = null;
+    renderLogin(json.error || '请先登录');
+    throw new Error(json.error || '请先登录');
+  }
   if (!res.ok) throw new Error(json.error || '请求失败');
   return json;
 }
@@ -39,6 +54,36 @@ async function api(path, query, body) {
 function toast(msg) {
   $toast.textContent = msg; $toast.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => { $toast.hidden = true; }, 2200);
+}
+
+function renderLogin(err = '') {
+  $app.innerHTML = `<div style="max-width:380px;margin:72px auto;padding:24px;background:#fff;border:1px solid #e0e6df;border-radius:12px;">
+    <h1 style="margin:0 0 6px;font-size:19px;">VOC 轻量工作台登录</h1>
+    <p style="margin:0 0 16px;font-size:12.5px;color:#52615a;">请使用工号与访问口令登录后查看您有权限的数据。</p>
+    ${err ? `<div style="margin-bottom:12px;padding:8px 10px;border-radius:6px;background:#fdedea;color:#9c2f23;font-size:12.5px;">${esc(err)}</div>` : ''}
+    <form id="lite-login" style="display:grid;gap:12px;">
+      <label style="display:grid;gap:5px;font-size:12.5px;font-weight:600;">工号
+        <input id="lite-emp" type="text" required autofocus placeholder="请输入工号" style="height:38px;padding:0 10px;border:1px solid #cfd9d0;border-radius:7px;">
+      </label>
+      <label style="display:grid;gap:5px;font-size:12.5px;font-weight:600;">访问口令
+        <input id="lite-code" type="password" required placeholder="请输入口令" style="height:38px;padding:0 10px;border:1px solid #cfd9d0;border-radius:7px;">
+      </label>
+      <button type="submit" style="height:38px;border:0;border-radius:7px;background:#14664a;color:#fff;font-weight:600;cursor:pointer;">登录工作台</button>
+    </form>
+  </div>`;
+  document.getElementById('lite-login')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const employeeId = document.getElementById('lite-emp').value.trim();
+    const passcode = document.getElementById('lite-code').value;
+    try {
+      const res = await authApi('login', { employeeId, passcode });
+      view.user = res.user;
+      view.demo = Boolean(res.demo);
+      load();
+    } catch (error) {
+      renderLogin(error.message);
+    }
+  });
 }
 
 /* ---------- 热力图 ---------- */
@@ -70,6 +115,8 @@ function heatHtml() {
       ${hm.latestDate && hm.latestDate !== hm.endDate
         ? `<button class="text-btn" data-act="jump" data-date="${esc(hm.latestDate)}">跳到最新 ${esc(hm.latestDate.slice(5))}</button>` : ''}
       <span class="hm-spacer"></span>
+      ${view.user ? `<span style="font-size:12px;color:#52615a;">${esc(view.user.name)} (${esc(view.user.employeeId)})</span>
+        <button class="text-btn" data-act="logout">退出</button>` : ''}
       <div class="seg" role="group" aria-label="天数">
         <button data-act="days" data-v="7" class="${view.days === 7 ? 'is-on' : ''}">7 天</button>
         <button data-act="days" data-v="14" class="${view.days === 14 ? 'is-on' : ''}">14 天</button>
@@ -188,10 +235,11 @@ function paneHtml() {
 
   if (!data) {
     const queued = ['queued', 'running'].includes(info.request_status);
+    const isAdmin = view.user?.role === 'admin';
     return `<section class="pane">
       <div class="pane-head">${title}<span class="meta">${info.coverage === 'missing' ? '这个窗口还没抓取' : '暂无数据'}</span>${tabs}</div>
       <div class="list"><div class="gap-box">没有可展示的 VOC
-        ${info.coverage === 'missing' ? `<div><button data-act="backfill" data-start="${info.start}" ${queued ? 'disabled' : ''}>${queued ? '补拉任务已在队列中' : '生成补拉任务'}</button></div>` : ''}
+        ${isAdmin && info.coverage === 'missing' ? `<div><button data-act="backfill" data-start="${info.start}" ${queued ? 'disabled' : ''}>${queued ? '补拉任务已在队列中' : '生成补拉任务'}</button></div>` : ''}
       </div></div></section>`;
   }
 
@@ -295,6 +343,12 @@ $app.addEventListener('click', async (e) => {
     view.openRows.has(id) ? view.openRows.delete(id) : view.openRows.add(id);
     return render();
   }
+  if (act === 'logout') {
+    await authApi('logout', {}).catch(() => {});
+    view.user = null;
+    renderLogin('');
+    return;
+  }
   if (act === 'backfill') {
     el.disabled = true;
     try { await api('requests', null, { kind: 'backfill', start: Number(el.dataset.start) }); toast('已生成补拉任务'); }
@@ -314,4 +368,12 @@ $app.addEventListener('input', (e) => {
   timer = setTimeout(() => { view.query = e.target.value.trim(); view.page = 0; load({ heat: false }); }, 300);
 });
 
-load();
+authApi('me').then((session) => {
+  view.demo = Boolean(session.demo);
+  if (session.authenticated && session.user) {
+    view.user = session.user;
+    load();
+  } else {
+    renderLogin('');
+  }
+}).catch((err) => renderLogin(err.message));
